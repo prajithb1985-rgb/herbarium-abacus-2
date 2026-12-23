@@ -287,6 +287,45 @@
       introText:
         "Time your moves around moving platforms and rotating canal gates to complete the intersecting blueprint!",
     },
+    {
+      id: 9,
+      name: "Phase 9: Limited Moves",
+      difficulty: "Expert",
+      maxMoves: 25,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 9,
+      allowDiagonal: true,
+      ordered: false,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+        { x: 2, y: 0 },
+        { x: 2, y: 4 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 2, y: 2 },
+        { x: 3, y: 3 },
+        { x: 4, y: 2 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 3, 1),
+        segKey(3, 1, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 2),
+        segKey(2, 2, 1, 1),
+        segKey(0, 2, 1, 3),
+        segKey(1, 3, 2, 3),
+        segKey(2, 3, 3, 3),
+      ],
+      targetDesc: "Target: Interconnected Geometry (25 Moves Max)",
+      introText:
+        "Plan your route carefully! Complete the interconnected geometric blueprint with only 25 moves using the 9-node pantograph.",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -436,7 +475,7 @@
     budgetDisplay.classList.remove("low", "refunded");
     if (refunded) {
       budgetDisplay.classList.add("refunded");
-    } else if (movesLeft <= 2 && gameState === "playing") {
+    } else if (movesLeft <= 5 && gameState === "playing") {
       budgetDisplay.classList.add("low");
     }
     const matchedCount = phase.ordered
@@ -531,13 +570,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 8 Complete — Phase 9 Unlocked!",
-        `Final Score: ${score}. You mastered the Moving Mechanism! Phase 9 is coming soon.`,
+        "Phase 9 Complete — Phase 10 Unlocked!",
+        `Final Score: ${score}. You mastered Limited Moves! Phase 10 is coming soon.`,
         [
           {
-            label: "Restart Phase 8",
+            label: "Restart Phase 9",
             className: "btn-primary",
-            onClick: () => startPhase(7),
+            onClick: () => startPhase(8),
           },
           {
             label: "Main Menu",
@@ -618,7 +657,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 9)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 10)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -718,7 +757,29 @@
 
   // HUD buttons
   startBtn.addEventListener("click", () => startPhase(currentPhaseIdx));
-  restartBtn.addEventListener("click", () => startPhase(currentPhaseIdx));
+  restartBtn.addEventListener("click", () => {
+    if (gameState === "playing" && tracedSegments.size > 0) {
+      showBanner(
+        "",
+        "Restart Puzzle?",
+        "Your current traced progress in this phase will be reset.",
+        [
+          {
+            label: "Confirm Restart",
+            className: "btn-primary",
+            onClick: () => startPhase(currentPhaseIdx),
+          },
+          {
+            label: "Cancel",
+            className: "btn-secondary",
+            onClick: hideBanner,
+          },
+        ]
+      );
+    } else {
+      startPhase(currentPhaseIdx);
+    }
+  });
   nextPhaseBtn.addEventListener("click", () => {
     if (gameState === "won") {
       goToNextPhase();
@@ -982,6 +1043,7 @@
     const hasSixthNode = nodeCount >= 6;
     const hasSeventhNode = nodeCount >= 7;
     const hasEighthNode = nodeCount >= 8;
+    const hasNinthNode = nodeCount >= 9;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -992,6 +1054,8 @@
     const mid5Y = (midY + mid4Y) / 2 - 12 + Math.sin(t * 2.6) * 3;
     const mid6X = (mid5X + stylusVisual.x) / 2;
     const mid6Y = (mid5Y + stylusVisual.y) / 2 - 14 + Math.cos(t * 2.8) * 3;
+    const mid7X = (guideVisual.x + mid3X) / 2;
+    const mid7Y = (guideVisual.y + mid3Y) / 2 - 16 + Math.sin(t * 3.0) * 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -1131,6 +1195,25 @@
       ctx.beginPath();
       ctx.arc(mid6X, mid6Y, 8, 0, Math.PI * 2);
       ctx.fillStyle = "#e7bd4c";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Node 9 (Phase 9+): Input Precision Counterweight Node
+    if (hasNinthNode) {
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(mid7X, mid7Y);
+      ctx.lineTo(mid3X, mid3Y);
+      ctx.strokeStyle = "rgba(43, 127, 255, 0.8)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mid7X, mid7Y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#2b7fff";
       ctx.strokeStyle = "#fff8ed";
       ctx.lineWidth = 2;
       ctx.fill();
