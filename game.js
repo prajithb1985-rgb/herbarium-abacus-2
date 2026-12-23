@@ -3,6 +3,7 @@
   const ctx = canvas.getContext("2d");
 
   const budgetDisplay = document.getElementById("budgetDisplay");
+  const progressDisplay = document.getElementById("progressDisplay");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const phaseSubtitle = document.getElementById("phaseSubtitle");
   const diffPill = document.getElementById("diffPill");
@@ -55,6 +56,33 @@
       targetDesc: "Target: L-Shaped Connection (Avoid Canal)",
       introText:
         "Trace the L-shaped blueprint using the 3-node pantograph. Navigate around the canal obstacle!",
+    },
+    {
+      id: 3,
+      name: "Phase 3: Double Connection",
+      difficulty: "Moderate",
+      maxMoves: 22,
+      startPos: { x: 0, y: 1 },
+      pantographNodes: 4,
+      obstacles: [
+        { x: 1, y: 2 },
+        { x: 3, y: 1 },
+      ],
+      guidePoints: [
+        { x: 2, y: 1 },
+        { x: 2, y: 2 },
+        { x: 4, y: 2 },
+      ],
+      blueprint: [
+        segKey(0, 1, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+      ],
+      targetDesc: "Target: Two Connected Paths (Avoid 2 Canals)",
+      introText:
+        "Connect both blueprint paths using the 4-node pantograph. Follow the highlighted guide points and avoid the two canals!",
     },
   ];
 
@@ -182,6 +210,8 @@
     } else if (movesLeft <= 2 && gameState === "playing") {
       budgetDisplay.classList.add("low");
     }
+    const matchedCount = phase.blueprint.filter((seg) => tracedSegments.has(seg)).length;
+    progressDisplay.textContent = `${matchedCount} / ${phase.blueprint.length}`;
     scoreDisplay.textContent = String(score);
     nextPhaseBtn.disabled = gameState !== "won";
   }
@@ -220,24 +250,42 @@
     updateHUD(false);
   }
 
+  function showMainMenu() {
+    currentPhaseIdx = 0;
+    gameState = "ready";
+    const phase = currentPhase();
+    movesLeft = phase.maxMoves;
+    playerPos = { ...phase.startPos };
+    tracedSegments.clear();
+    successAnim = 0;
+    updateHUD(false);
+    showBanner("", phase.name, phase.introText, [
+      {
+        label: "Start Phase 1",
+        className: "btn-primary",
+        onClick: () => startPhase(0),
+      },
+    ]);
+  }
+
   function goToNextPhase() {
     if (currentPhaseIdx < PHASES.length - 1) {
       startPhase(currentPhaseIdx + 1);
     } else {
       showBanner(
         "success",
-        "Phase 2 Complete — Phase 3 Unlocked!",
-        "You mastered Simple Tracing! Phase 3 is coming soon.",
+        "Phase 3 Complete — Phase 4 Unlocked!",
+        `Final Score: ${score}. You mastered Double Connection! Phase 4 is coming soon.`,
         [
           {
-            label: "Replay Phase 2",
+            label: "Restart Phase 3",
             className: "btn-primary",
-            onClick: () => startPhase(1),
+            onClick: () => startPhase(2),
           },
           {
-            label: "Replay Phase 1",
+            label: "Main Menu",
             className: "btn-secondary",
-            onClick: () => startPhase(0),
+            onClick: showMainMenu,
           },
         ]
       );
@@ -278,16 +326,21 @@
       const isLast = currentPhaseIdx === PHASES.length - 1;
       showBanner(
         "success",
-        isLast ? "Phase 2 Complete!" : "Connection Complete!",
-        `Exact blueprint match! Moves used: ${spent} (${spent} move${spent === 1 ? "" : "s"} refunded).${isLast ? " Phase 3 unlocked!" : ""}`,
+        isLast ? "Phase 3 Complete!" : "Connection Complete!",
+        `Exact blueprint match! Moves used: ${spent} (${spent} refunded). Score: ${score}.${isLast ? " Phase 4 unlocked!" : ""}`,
         [
           {
-            label: "Play Again",
+            label: "Restart",
             className: "btn-secondary",
             onClick: () => startPhase(currentPhaseIdx),
           },
           {
-            label: isLast ? "Phase 3 (Unlocked)" : "Next Phase",
+            label: "Main Menu",
+            className: "btn-secondary",
+            onClick: showMainMenu,
+          },
+          {
+            label: isLast ? "Phase 4 (Unlocked)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -520,9 +573,19 @@
           continue;
         }
         const isStart = gx === start.x && gy === start.y;
+        const isGuide = (currentPhase().guidePoints || []).some((p) => p.x === gx && p.y === gy);
+        if (isGuide && !isStart) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, nodeRadius * 1.9, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(231, 189, 76, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, nodeRadius, 0, Math.PI * 2);
-        ctx.fillStyle = isStart ? "#e7bd4c" : "#d6e8df";
+        ctx.fillStyle = isStart ? "#e7bd4c" : isGuide ? "#38d6c4" : "#d6e8df";
         ctx.fill();
         ctx.strokeStyle = isStart ? "#fff6ce" : "rgba(39, 135, 120, 0.42)";
         ctx.lineWidth = isStart ? 2.5 : 1.5;
@@ -563,10 +626,14 @@
     stylusVisual.x += (targetStylus.x - stylusVisual.x) * 0.22;
     stylusVisual.y += (targetStylus.y - stylusVisual.y) * 0.22;
 
-    // Articulated elbow joint between Node 1 and Node 2
+    // Articulated elbow joint(s) between Node 1 and Node 2
+    const nodeCount = currentPhase().pantographNodes;
     const midX = (guideVisual.x + stylusVisual.x) / 2;
     const midY = (guideVisual.y + stylusVisual.y) / 2 - 42 + Math.sin(t * 2) * 3;
-    const hasThirdNode = currentPhase().pantographNodes >= 3;
+    const hasThirdNode = nodeCount >= 3;
+    const hasFourthNode = nodeCount >= 4;
+    const mid2X = (midX + stylusVisual.x) / 2;
+    const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -614,6 +681,25 @@
       ctx.shadowBlur = 0;
       ctx.strokeStyle = "#fff8ed";
       ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Node 4 (Phase 3+): Secondary Interconnected Relay Node
+    if (hasFourthNode) {
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(mid2X, mid2Y);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(189, 145, 69, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mid2X, mid2Y, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "#38d6c4";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
       ctx.stroke();
     }
 
