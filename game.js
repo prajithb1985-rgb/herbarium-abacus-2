@@ -240,6 +240,53 @@
       introText:
         "Thread the 8-node pantograph through narrow canal passages with sharp turns and diagonals. Watch for obstacle warnings!",
     },
+    {
+      id: 8,
+      name: "Phase 8: Moving Mechanism",
+      difficulty: "Advanced",
+      maxMoves: 42,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 8,
+      allowDiagonal: true,
+      ordered: true,
+      curved: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      movingPlatforms: [
+        { x1: 1, y1: 2, x2: 3, y2: 2, period: 3.2, phase: 0 },
+        { x1: 2, y1: 1, x2: 2, y2: 3, period: 3.6, phase: 1.5 },
+      ],
+      rotatingGates: [
+        { x: 3, y: 1, period: 4.0, phase: 0 },
+        { x: 1, y: 3, period: 4.0, phase: 2.0 },
+      ],
+      guidePoints: [
+        { x: 2, y: 0 },
+        { x: 2, y: 2 },
+        { x: 2, y: 4 },
+        { x: 3, y: 2 },
+        { x: 4, y: 2 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 2, 2),
+        segKey(2, 2, 1, 3),
+        segKey(1, 3, 2, 4),
+        segKey(2, 4, 3, 3),
+        segKey(3, 3, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+      ],
+      targetDesc: "Target: Intersecting & Curved Paths",
+      introText:
+        "Time your moves around moving platforms and rotating canal gates to complete the intersecting blueprint!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -273,8 +320,31 @@
     return PHASES[currentPhaseIdx];
   }
 
+  function isGateClosed(gate) {
+    return Math.sin((animTime / gate.period) * Math.PI * 2 + gate.phase) > 0.25;
+  }
+
+  function getPlatformPos(plat) {
+    const t = (Math.sin((animTime / plat.period) * Math.PI * 2 + plat.phase) + 1) / 2;
+    return {
+      x: Math.round(plat.x1 + (plat.x2 - plat.x1) * t),
+      y: Math.round(plat.y1 + (plat.y2 - plat.y1) * t),
+    };
+  }
+
   function isObstacle(gx, gy) {
-    return currentPhase().obstacles.some((o) => o.x === gx && o.y === gy);
+    const phase = currentPhase();
+    if (phase.obstacles.some((o) => o.x === gx && o.y === gy)) return true;
+    if ((phase.rotatingGates || []).some((g) => g.x === gx && g.y === gy && isGateClosed(g))) {
+      return true;
+    }
+    if ((phase.movingPlatforms || []).some((p) => {
+      const pos = getPlatformPos(p);
+      return pos.x === gx && pos.y === gy;
+    })) {
+      return true;
+    }
+    return false;
   }
 
   function segKey(x1, y1, x2, y2) {
@@ -461,13 +531,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 7 Complete — Phase 8 Unlocked!",
-        `Final Score: ${score}. You conquered the Narrow Passage! Phase 8 is coming soon.`,
+        "Phase 8 Complete — Phase 9 Unlocked!",
+        `Final Score: ${score}. You mastered the Moving Mechanism! Phase 9 is coming soon.`,
         [
           {
-            label: "Restart Phase 7",
+            label: "Restart Phase 8",
             className: "btn-primary",
-            onClick: () => startPhase(6),
+            onClick: () => startPhase(7),
           },
           {
             label: "Main Menu",
@@ -548,7 +618,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 8)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 9)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -831,6 +901,46 @@
     ctx.restore();
   }
 
+  function drawMovingMechanisms(grid, nodeRadius) {
+    const phase = currentPhase();
+    // Moving mechanical platforms
+    (phase.movingPlatforms || []).forEach((plat) => {
+      const t = (Math.sin((animTime / plat.period) * Math.PI * 2 + plat.phase) + 1) / 2;
+      const gx = plat.x1 + (plat.x2 - plat.x1) * t;
+      const gy = plat.y1 + (plat.y2 - plat.y1) * t;
+      const pt = gridToScreen(grid, gx, gy);
+      const r = nodeRadius * 2.1;
+      ctx.save();
+      ctx.fillStyle = "rgba(189, 145, 69, 0.88)";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pt.x - r, pt.y - r * 0.75, r * 2, r * 1.5, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Rotating canal gates
+    (phase.rotatingGates || []).forEach((gate) => {
+      const pt = gridToScreen(grid, gate.x, gate.y);
+      const closed = isGateClosed(gate);
+      const angle = closed ? 0 : Math.PI / 2;
+      const r = nodeRadius * 2.2;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(angle);
+      ctx.strokeStyle = closed ? "#e74c3c" : "rgba(56, 214, 196, 0.5)";
+      ctx.lineWidth = closed ? 5 : 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.lineTo(r, 0);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
   function drawSegments(grid, segments, color, width, glow = false) {
     ctx.save();
     ctx.strokeStyle = color;
@@ -1054,6 +1164,7 @@
     // Right: Large Tracing Wall Panel
     drawPanel(WALL_PANEL.x, WALL_PANEL.y, WALL_PANEL.w, WALL_PANEL.h, "Tracing Wall", "Trace with arrow keys or click / drag");
     drawGrid(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
+    drawMovingMechanisms(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
 
     // Visual indicators for correct (blue in Phase 5, aqua in Phases 1-4) vs incorrect (red)
     const bpSet = new Set(phase.blueprint);
