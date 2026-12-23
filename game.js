@@ -4,6 +4,8 @@
 
   const budgetDisplay = document.getElementById("budgetDisplay");
   const scoreDisplay = document.getElementById("scoreDisplay");
+  const phaseSubtitle = document.getElementById("phaseSubtitle");
+  const diffPill = document.getElementById("diffPill");
   const startBtn = document.getElementById("startBtn");
   const restartBtn = document.getElementById("restartBtn");
   const nextPhaseBtn = document.getElementById("nextPhaseBtn");
@@ -14,17 +16,46 @@
   const bannerMessage = document.getElementById("bannerMessage");
   const bannerActions = document.getElementById("bannerActions");
 
-  // Grid & Phase 1 configuration
+  // Grid & Phase configurations
   const GRID_COLS = 5;
   const GRID_ROWS = 5;
-  const MAX_MOVES = 6;
-  const START_POS = { x: 0, y: 2 };
 
-  // Straight-line blueprint: (0,2) -> (1,2) -> (2,2) -> (3,2)
-  const BLUEPRINT_SEGMENTS = [
-    segKey(0, 2, 1, 2),
-    segKey(1, 2, 2, 2),
-    segKey(2, 2, 3, 2),
+  const PHASES = [
+    {
+      id: 1,
+      name: "Phase 1: First Connection",
+      difficulty: "Easy",
+      maxMoves: 6,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 2,
+      obstacles: [],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+      ],
+      targetDesc: "Target: Straight-Line Connection",
+      introText:
+        "Use Arrow Keys or Mouse to guide the pantograph and trace the straight-line blueprint onto the large wall.",
+    },
+    {
+      id: 2,
+      name: "Phase 2: Simple Tracing",
+      difficulty: "Beginner+",
+      maxMoves: 18,
+      startPos: { x: 0, y: 1 },
+      pantographNodes: 3,
+      obstacles: [{ x: 1, y: 2 }],
+      blueprint: [
+        segKey(0, 1, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 2, 3),
+      ],
+      targetDesc: "Target: L-Shaped Connection (Avoid Canal)",
+      introText:
+        "Trace the L-shaped blueprint using the 3-node pantograph. Navigate around the canal obstacle!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -37,17 +68,27 @@
   let pixelRatio = 1;
 
   // Game state
+  let currentPhaseIdx = 0;
   let gameState = "ready"; // "ready" | "playing" | "won" | "lost"
-  let movesLeft = MAX_MOVES;
+  let movesLeft = PHASES[0].maxMoves;
   let score = 0;
-  let playerPos = { ...START_POS };
+  let playerPos = { ...PHASES[0].startPos };
   let tracedSegments = new Set();
   let isDragging = false;
+  let successAnim = 0;
 
-  // Smooth visual interpolation for the 2-node pantograph
+  // Smooth visual interpolation for the pantograph nodes
   let animTime = 0;
-  let guideVisual = gridToScreen(MINI_GRID, START_POS.x, START_POS.y);
-  let stylusVisual = gridToScreen(WALL_GRID, START_POS.x, START_POS.y);
+  let guideVisual = gridToScreen(MINI_GRID, playerPos.x, playerPos.y);
+  let stylusVisual = gridToScreen(WALL_GRID, playerPos.x, playerPos.y);
+
+  function currentPhase() {
+    return PHASES[currentPhaseIdx];
+  }
+
+  function isObstacle(gx, gy) {
+    return currentPhase().obstacles.some((o) => o.x === gx && o.y === gy);
+  }
 
   function segKey(x1, y1, x2, y2) {
     if (x1 < x2 || (x1 === x2 && y1 < y2)) {
@@ -131,7 +172,10 @@
   }
 
   function updateHUD(refunded = false) {
-    budgetDisplay.textContent = `${movesLeft} / ${MAX_MOVES}`;
+    const phase = currentPhase();
+    phaseSubtitle.textContent = phase.name;
+    diffPill.textContent = phase.difficulty;
+    budgetDisplay.textContent = `${movesLeft} / ${phase.maxMoves}`;
     budgetDisplay.classList.remove("low", "refunded");
     if (refunded) {
       budgetDisplay.classList.add("refunded");
@@ -162,21 +206,48 @@
     statusBanner.classList.add("hidden");
   }
 
-  function startPhase() {
+  function startPhase(phaseIdx = currentPhaseIdx) {
+    currentPhaseIdx = phaseIdx;
+    const phase = currentPhase();
     gameState = "playing";
-    movesLeft = MAX_MOVES;
-    score = 0;
-    playerPos = { ...START_POS };
+    movesLeft = phase.maxMoves;
+    playerPos = { ...phase.startPos };
     tracedSegments.clear();
-    guideVisual = gridToScreen(MINI_GRID, START_POS.x, START_POS.y);
-    stylusVisual = gridToScreen(WALL_GRID, START_POS.x, START_POS.y);
+    successAnim = 0;
+    guideVisual = gridToScreen(MINI_GRID, playerPos.x, playerPos.y);
+    stylusVisual = gridToScreen(WALL_GRID, playerPos.x, playerPos.y);
     hideBanner();
     updateHUD(false);
   }
 
+  function goToNextPhase() {
+    if (currentPhaseIdx < PHASES.length - 1) {
+      startPhase(currentPhaseIdx + 1);
+    } else {
+      showBanner(
+        "success",
+        "Phase 2 Complete — Phase 3 Unlocked!",
+        "You mastered Simple Tracing! Phase 3 is coming soon.",
+        [
+          {
+            label: "Replay Phase 2",
+            className: "btn-primary",
+            onClick: () => startPhase(1),
+          },
+          {
+            label: "Replay Phase 1",
+            className: "btn-secondary",
+            onClick: () => startPhase(0),
+          },
+        ]
+      );
+    }
+  }
+
   function checkWinCondition() {
-    if (tracedSegments.size !== BLUEPRINT_SEGMENTS.length) return false;
-    return BLUEPRINT_SEGMENTS.every((seg) => tracedSegments.has(seg));
+    const bp = currentPhase().blueprint;
+    if (tracedSegments.size !== bp.length) return false;
+    return bp.every((seg) => tracedSegments.has(seg));
   }
 
   function attemptMove(dx, dy) {
@@ -186,7 +257,10 @@
     const nx = playerPos.x + dx;
     const ny = playerPos.y + dy;
     if (nx < 0 || nx >= GRID_COLS || ny < 0 || ny >= GRID_ROWS) return;
+    if (isObstacle(nx, ny)) return;
     if (movesLeft <= 0) return;
+
+    const phase = currentPhase();
 
     // Valid move: deduct 1 from movement budget and trace segment
     movesLeft -= 1;
@@ -195,38 +269,27 @@
 
     if (checkWinCondition()) {
       // Exact match: refund all spent moves
-      const spent = MAX_MOVES - movesLeft;
-      movesLeft = MAX_MOVES;
-      score = 1366;
+      const spent = phase.maxMoves - movesLeft;
+      movesLeft = phase.maxMoves;
+      score += 100 + movesLeft * 10;
       gameState = "won";
+      successAnim = 1;
       updateHUD(true);
+      const isLast = currentPhaseIdx === PHASES.length - 1;
       showBanner(
         "success",
-        "Connection Complete!",
-        `Exact blueprint match! ${spent} spent move${spent === 1 ? "" : "s"} refunded.`,
+        isLast ? "Phase 2 Complete!" : "Connection Complete!",
+        `Exact blueprint match! Moves used: ${spent} (${spent} move${spent === 1 ? "" : "s"} refunded).${isLast ? " Phase 3 unlocked!" : ""}`,
         [
           {
             label: "Play Again",
             className: "btn-secondary",
-            onClick: startPhase,
+            onClick: () => startPhase(currentPhaseIdx),
           },
           {
-            label: "Next Phase",
+            label: isLast ? "Phase 3 (Unlocked)" : "Next Phase",
             className: "btn-success",
-            onClick: () => {
-              showBanner(
-                "success",
-                "Phase 1 Complete",
-                "You mastered First Connection! Later phases are coming soon.",
-                [
-                  {
-                    label: "Replay Phase 1",
-                    className: "btn-primary",
-                    onClick: startPhase,
-                  },
-                ]
-              );
-            },
+            onClick: goToNextPhase,
           },
         ]
       );
@@ -245,7 +308,7 @@
           {
             label: "Restart Phase",
             className: "btn-primary",
-            onClick: startPhase,
+            onClick: () => startPhase(currentPhaseIdx),
           },
         ]
       );
@@ -321,22 +384,11 @@
   });
 
   // HUD buttons
-  startBtn.addEventListener("click", startPhase);
-  restartBtn.addEventListener("click", startPhase);
+  startBtn.addEventListener("click", () => startPhase(currentPhaseIdx));
+  restartBtn.addEventListener("click", () => startPhase(currentPhaseIdx));
   nextPhaseBtn.addEventListener("click", () => {
     if (gameState === "won") {
-      showBanner(
-        "success",
-        "Phase 1 Complete",
-        "You mastered First Connection! Later phases are coming soon.",
-        [
-          {
-            label: "Replay Phase 1",
-            className: "btn-primary",
-            onClick: startPhase,
-          },
-        ]
-      );
+      goToNextPhase();
     }
   });
 
@@ -440,10 +492,34 @@
     }
 
     // Grid nodes
+    const start = currentPhase().startPos;
     for (let gy = 0; gy < GRID_ROWS; gy++) {
       for (let gx = 0; gx < GRID_COLS; gx++) {
         const pt = gridToScreen(grid, gx, gy);
-        const isStart = gx === START_POS.x && gy === START_POS.y;
+        if (isObstacle(gx, gy)) {
+          // Small canal obstacle
+          const r = nodeRadius * 1.9;
+          ctx.save();
+          ctx.fillStyle = "rgba(21, 95, 117, 0.85)";
+          ctx.strokeStyle = "#bd9145";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(pt.x - r, pt.y - r, r * 2, r * 2, 6);
+          ctx.fill();
+          ctx.stroke();
+          // Canal water ripple
+          ctx.strokeStyle = "rgba(140, 245, 232, 0.7)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pt.x - r * 0.6, pt.y - 2);
+          ctx.lineTo(pt.x + r * 0.6, pt.y - 2);
+          ctx.moveTo(pt.x - r * 0.4, pt.y + 4);
+          ctx.lineTo(pt.x + r * 0.4, pt.y + 4);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+        const isStart = gx === start.x && gy === start.y;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, nodeRadius, 0, Math.PI * 2);
         ctx.fillStyle = isStart ? "#e7bd4c" : "#d6e8df";
@@ -490,6 +566,7 @@
     // Articulated elbow joint between Node 1 and Node 2
     const midX = (guideVisual.x + stylusVisual.x) / 2;
     const midY = (guideVisual.y + stylusVisual.y) / 2 - 42 + Math.sin(t * 2) * 3;
+    const hasThirdNode = currentPhase().pantographNodes >= 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -526,6 +603,20 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    // Node 3 (Phase 2+): Articulated Relay Node in the middle
+    if (hasThirdNode) {
+      ctx.beginPath();
+      ctx.arc(midX, midY, 11, 0, Math.PI * 2);
+      ctx.fillStyle = "#e7bd4c";
+      ctx.shadowColor = "#e7bd4c";
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
     // Node 2: Tracing Stylus Node (right)
     ctx.beginPath();
     ctx.arc(stylusVisual.x, stylusVisual.y, 14, 0, Math.PI * 2);
@@ -542,25 +633,42 @@
 
   function render() {
     animTime += 0.016;
+    const phase = currentPhase();
     drawBraidedAqueductBackground(animTime);
 
     // Left: Miniature Blueprint Panel
-    drawPanel(MINI_PANEL.x, MINI_PANEL.y, MINI_PANEL.w, MINI_PANEL.h, "Miniature Blueprint", "Target: Straight-Line Connection");
+    drawPanel(MINI_PANEL.x, MINI_PANEL.y, MINI_PANEL.w, MINI_PANEL.h, "Miniature Blueprint", phase.targetDesc);
     drawGrid(MINI_GRID, Math.max(3, MINI_GRID.cell * 0.09));
-    drawSegments(MINI_GRID, BLUEPRINT_SEGMENTS, "#e86d4d", Math.max(3, MINI_GRID.cell * 0.09), true);
+    drawSegments(MINI_GRID, phase.blueprint, "#e86d4d", Math.max(3, MINI_GRID.cell * 0.09), true);
 
     // Right: Large Tracing Wall Panel
     drawPanel(WALL_PANEL.x, WALL_PANEL.y, WALL_PANEL.w, WALL_PANEL.h, "Tracing Wall", "Trace with arrow keys or click / drag");
     drawGrid(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
-    drawSegments(
-      WALL_GRID,
-      tracedSegments,
-      gameState === "won" ? "#258656" : "#177d77",
-      Math.max(4, WALL_GRID.cell * 0.09),
-      true
-    );
 
-    // Pantograph mechanism connecting the two nodes
+    // Visual indicators for correct vs incorrect traced connections
+    const bpSet = new Set(phase.blueprint);
+    const segWidth = Math.max(4, WALL_GRID.cell * 0.09);
+    tracedSegments.forEach((key) => {
+      const isCorrect = bpSet.has(key);
+      const color = gameState === "won" ? "#258656" : isCorrect ? "#177d77" : "#d94343";
+      drawSegments(WALL_GRID, [key], color, segWidth, true);
+    });
+
+    // Success animation: expanding celebratory rings on the tracing wall
+    if (gameState === "won" && successAnim > 0) {
+      successAnim += 0.03;
+      const ringRadius = ((successAnim * 45) % 140) + 18;
+      const alpha = Math.max(0, 1 - ringRadius / 160);
+      ctx.save();
+      ctx.strokeStyle = `rgba(46, 204, 113, ${alpha})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(stylusVisual.x, stylusVisual.y, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Pantograph mechanism connecting the nodes
     drawPantograph(animTime);
 
     requestAnimationFrame(render);
@@ -580,7 +688,7 @@
       {
         label: "Start Phase 1",
         className: "btn-primary",
-        onClick: startPhase,
+        onClick: () => startPhase(0),
       },
     ]
   );
