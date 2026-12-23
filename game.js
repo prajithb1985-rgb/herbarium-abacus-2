@@ -720,19 +720,26 @@
 
   // Smooth visual interpolation for the pantograph nodes
   let animTime = 0;
+  const animationStartTime = performance.now();
   let guideVisual = gridToScreen(MINI_GRID, playerPos.x, playerPos.y);
   let stylusVisual = gridToScreen(WALL_GRID, playerPos.x, playerPos.y);
+
+  function getAnimationTime() {
+    return (performance.now() - animationStartTime) / 1000;
+  }
 
   function currentPhase() {
     return PHASES[currentPhaseIdx];
   }
 
   function isGateClosed(gate) {
-    return Math.sin((animTime / gate.period) * Math.PI * 2 + gate.phase) > 0.25;
+    const time = getAnimationTime();
+    return Math.sin((time / gate.period) * Math.PI * 2 + gate.phase) > 0.25;
   }
 
   function getPlatformPos(plat) {
-    const t = (Math.sin((animTime / plat.period) * Math.PI * 2 + plat.phase) + 1) / 2;
+    const time = getAnimationTime();
+    const t = (Math.sin((time / plat.period) * Math.PI * 2 + plat.phase) + 1) / 2;
     return {
       x: Math.round(plat.x1 + (plat.x2 - plat.x1) * t),
       y: Math.round(plat.y1 + (plat.y2 - plat.y1) * t),
@@ -1826,7 +1833,7 @@
   }
 
   function render() {
-    animTime += 0.016;
+    animTime = getAnimationTime();
     const phase = currentPhase();
     drawBraidedAqueductBackground(animTime);
 
