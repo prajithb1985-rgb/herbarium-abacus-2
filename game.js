@@ -199,6 +199,47 @@
       introText:
         "Control the 7-node pantograph to connect all three branching pathways in sequence without crossing canal obstacles!",
     },
+    {
+      id: 7,
+      name: "Phase 7: Narrow Passage",
+      difficulty: "Intermediate+",
+      maxMoves: 38,
+      startPos: { x: 0, y: 0 },
+      pantographNodes: 8,
+      allowDiagonal: true,
+      ordered: true,
+      obstacles: [
+        { x: 0, y: 1 },
+        { x: 1, y: 1 },
+        { x: 2, y: 0 },
+        { x: 3, y: 0 },
+        { x: 0, y: 3 },
+        { x: 1, y: 4 },
+        { x: 3, y: 2 },
+        { x: 4, y: 4 },
+      ],
+      guidePoints: [
+        { x: 2, y: 1 },
+        { x: 1, y: 3 },
+        { x: 3, y: 4 },
+        { x: 4, y: 2 },
+        { x: 3, y: 1 },
+      ],
+      blueprint: [
+        segKey(0, 0, 1, 0),
+        segKey(1, 0, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 1, 3),
+        segKey(1, 3, 2, 4),
+        segKey(2, 4, 3, 4),
+        segKey(3, 4, 4, 3),
+        segKey(4, 3, 4, 2),
+        segKey(4, 2, 3, 1),
+      ],
+      targetDesc: "Target: Narrow Canal Passage (In Order)",
+      introText:
+        "Thread the 8-node pantograph through narrow canal passages with sharp turns and diagonals. Watch for obstacle warnings!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -420,13 +461,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 6 Complete — Phase 7 Unlocked!",
-        `Final Score: ${score}. You mastered Multiple Nodes! Phase 7 is coming soon.`,
+        "Phase 7 Complete — Phase 8 Unlocked!",
+        `Final Score: ${score}. You conquered the Narrow Passage! Phase 8 is coming soon.`,
         [
           {
-            label: "Restart Phase 6",
+            label: "Restart Phase 7",
             className: "btn-primary",
-            onClick: () => startPhase(5),
+            onClick: () => startPhase(6),
           },
           {
             label: "Main Menu",
@@ -489,10 +530,12 @@
       saveCompletedPhase(phase.id);
       updateHUD(true);
       const isLast = currentPhaseIdx === PHASES.length - 1;
+      const completionTitle = isLast ? `Phase ${phase.id} Complete!` : "Connection Complete!";
+      const nextPhaseMessage = isLast ? ` Phase ${phase.id + 1} unlocked!` : "";
       showBanner(
         "success",
-        isLast ? "Stage 1 Complete!" : "Connection Complete!",
-        `Exact match in ${elapsedSec}s! Moves used: ${spent} (${spent} refunded). Score: ${score}.${isLast ? " Phase 6 unlocked!" : ""}`,
+        completionTitle,
+        `Exact match in ${elapsedSec}s! Moves used: ${spent} (${spent} refunded). Score: ${score}.${nextPhaseMessage}`,
         [
           {
             label: "Restart",
@@ -505,7 +548,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 7)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 8)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -719,9 +762,21 @@
         if (isObstacle(gx, gy)) {
           // Small canal obstacle
           const r = nodeRadius * 1.9;
+          const isNear =
+            grid === WALL_GRID &&
+            gameState === "playing" &&
+            Math.abs(gx - playerPos.x) <= 1 &&
+            Math.abs(gy - playerPos.y) <= 1;
           ctx.save();
+          if (isNear) {
+            ctx.strokeStyle = `rgba(231, 76, 60, ${0.45 + 0.4 * Math.sin(animTime * 6)})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(pt.x - r - 5, pt.y - r - 5, (r + 5) * 2, (r + 5) * 2, 8);
+            ctx.stroke();
+          }
           ctx.fillStyle = "rgba(21, 95, 117, 0.85)";
-          ctx.strokeStyle = "#bd9145";
+          ctx.strokeStyle = isNear ? "#e74c3c" : "#bd9145";
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.roundRect(pt.x - r, pt.y - r, r * 2, r * 2, 6);
@@ -816,6 +871,7 @@
     const hasFifthNode = nodeCount >= 5;
     const hasSixthNode = nodeCount >= 6;
     const hasSeventhNode = nodeCount >= 7;
+    const hasEighthNode = nodeCount >= 8;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -824,6 +880,8 @@
     const mid4Y = (mid3Y + mid2Y) / 2 + 18 + Math.cos(t * 2.4) * 3;
     const mid5X = (midX + mid4X) / 2;
     const mid5Y = (midY + mid4Y) / 2 - 12 + Math.sin(t * 2.6) * 3;
+    const mid6X = (mid5X + stylusVisual.x) / 2;
+    const mid6Y = (mid5Y + stylusVisual.y) / 2 - 14 + Math.cos(t * 2.8) * 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -944,6 +1002,25 @@
       ctx.beginPath();
       ctx.arc(mid5X, mid5Y, 8.5, 0, Math.PI * 2);
       ctx.fillStyle = "#2ecc71";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Node 8 (Phase 7+): Precision Stylus Stabilizer Node
+    if (hasEighthNode) {
+      ctx.beginPath();
+      ctx.moveTo(mid5X, mid5Y);
+      ctx.lineTo(mid6X, mid6Y);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(231, 189, 76, 0.8)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mid6X, mid6Y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#e7bd4c";
       ctx.strokeStyle = "#fff8ed";
       ctx.lineWidth = 2;
       ctx.fill();
