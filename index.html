@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1366: Hydra Pantograph — Phase 1: First Connection</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="badge-code">G1366</span>
+        <div>
+          <h1>Hydra Pantograph</h1>
+          <p class="subtitle">Phase 1: First Connection <span class="diff-pill">Easy</span></p>
+        </div>
+      </div>
+
+      <div class="stats-group">
+        <div class="stat-box">
+          <span class="stat-label">Moves Budget</span>
+          <span id="budgetDisplay" class="stat-value">6 / 6</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Score</span>
+          <span id="scoreDisplay" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <button id="startBtn" class="btn btn-primary">Start</button>
+        <button id="restartBtn" class="btn btn-secondary">Restart</button>
+        <button id="nextPhaseBtn" class="btn btn-success" disabled>Next Phase</button>
+      </div>
+    </header>
+
+    <main class="canvas-stage">
+      <canvas id="gameCanvas" aria-label="Hydra Pantograph puzzle canvas. Move the tracer along the grid to copy the blueprint."></canvas>
+
+      <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">
+        <div class="banner-content">
+          <h2 id="bannerTitle"></h2>
+          <p id="bannerMessage"></p>
+          <div id="bannerActions" class="banner-actions"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="instructions-bar">
+      <span><strong>Controls:</strong> Use <strong>Arrow Keys</strong> or <strong>Click / Drag</strong> on the grid to move the pantograph and trace the straight line.</span>
+      <span><strong>Goal:</strong> Match the miniature blueprint exactly on the tracing wall to refund your moves!</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

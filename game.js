@@ -1,0 +1,589 @@
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const budgetDisplay = document.getElementById("budgetDisplay");
+  const scoreDisplay = document.getElementById("scoreDisplay");
+  const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const nextPhaseBtn = document.getElementById("nextPhaseBtn");
+
+  const statusBanner = document.getElementById("statusBanner");
+  const bannerContent = statusBanner.querySelector(".banner-content");
+  const bannerTitle = document.getElementById("bannerTitle");
+  const bannerMessage = document.getElementById("bannerMessage");
+  const bannerActions = document.getElementById("bannerActions");
+
+  // Grid & Phase 1 configuration
+  const GRID_COLS = 5;
+  const GRID_ROWS = 5;
+  const MAX_MOVES = 6;
+  const START_POS = { x: 0, y: 2 };
+
+  // Straight-line blueprint: (0,2) -> (1,2) -> (2,2) -> (3,2)
+  const BLUEPRINT_SEGMENTS = [
+    segKey(0, 2, 1, 2),
+    segKey(1, 2, 2, 2),
+    segKey(2, 2, 3, 2),
+  ];
+
+  // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
+  let MINI_GRID = { x: 95, y: 165, cell: 54 };
+  let WALL_GRID = { x: 565, y: 100, cell: 95 };
+  let MINI_PANEL = { x: 45, y: 95, w: 320, h: 340 };
+  let WALL_PANEL = { x: 500, y: 35, w: 520, h: 495 };
+  let cssWidth = 1100;
+  let cssHeight = 580;
+  let pixelRatio = 1;
+
+  // Game state
+  let gameState = "ready"; // "ready" | "playing" | "won" | "lost"
+  let movesLeft = MAX_MOVES;
+  let score = 0;
+  let playerPos = { ...START_POS };
+  let tracedSegments = new Set();
+  let isDragging = false;
+
+  // Smooth visual interpolation for the 2-node pantograph
+  let animTime = 0;
+  let guideVisual = gridToScreen(MINI_GRID, START_POS.x, START_POS.y);
+  let stylusVisual = gridToScreen(WALL_GRID, START_POS.x, START_POS.y);
+
+  function segKey(x1, y1, x2, y2) {
+    if (x1 < x2 || (x1 === x2 && y1 < y2)) {
+      return `${x1},${y1}-${x2},${y2}`;
+    }
+    return `${x2},${y2}-${x1},${y1}`;
+  }
+
+  function parseSegKey(key) {
+    const [a, b] = key.split("-");
+    const [x1, y1] = a.split(",").map(Number);
+    const [x2, y2] = b.split(",").map(Number);
+    return { x1, y1, x2, y2 };
+  }
+
+  function gridToScreen(grid, gx, gy) {
+    return {
+      x: grid.x + gx * grid.cell,
+      y: grid.y + gy * grid.cell,
+    };
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    cssWidth = rect.width;
+    cssHeight = rect.height;
+    pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cssWidth * pixelRatio);
+    canvas.height = Math.round(cssHeight * pixelRatio);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+    const compact = cssWidth < 680;
+    if (compact) {
+      MINI_PANEL = { x: 12, y: 12, w: cssWidth - 24, h: 118 };
+      WALL_PANEL = { x: 12, y: 140, w: cssWidth - 24, h: cssHeight - 152 };
+      const miniCell = Math.max(12, Math.min(20, (MINI_PANEL.w - 110) / 4, (MINI_PANEL.h - 42) / 4));
+      MINI_GRID = {
+        x: MINI_PANEL.x + (MINI_PANEL.w - miniCell * (GRID_COLS - 1)) / 2,
+        y: MINI_PANEL.y + 31,
+        cell: miniCell,
+      };
+    } else {
+      const margin = 22;
+      const gap = 18;
+      const leftWidth = Math.max(270, cssWidth * 0.31);
+      MINI_PANEL = { x: margin, y: margin, w: leftWidth, h: cssHeight - margin * 2 };
+      WALL_PANEL = {
+        x: MINI_PANEL.x + MINI_PANEL.w + gap,
+        y: margin,
+        w: cssWidth - MINI_PANEL.x - MINI_PANEL.w - gap - margin,
+        h: cssHeight - margin * 2,
+      };
+      const miniCell = Math.min((MINI_PANEL.w - 70) / 4, (MINI_PANEL.h - 120) / 4);
+      MINI_GRID = {
+        x: MINI_PANEL.x + (MINI_PANEL.w - miniCell * (GRID_COLS - 1)) / 2,
+        y: MINI_PANEL.y + (MINI_PANEL.h - miniCell * (GRID_ROWS - 1)) / 2 + 25,
+        cell: miniCell,
+      };
+    }
+
+    const wallCell = Math.max(24, Math.min(
+      compact ? 66 : 100,
+      (WALL_PANEL.w - (compact ? 54 : 86)) / (GRID_COLS - 1),
+      (WALL_PANEL.h - (compact ? 90 : 110)) / (GRID_ROWS - 1),
+    ));
+    WALL_GRID = {
+      x: WALL_PANEL.x + (WALL_PANEL.w - wallCell * (GRID_COLS - 1)) / 2,
+      y: WALL_PANEL.y + (WALL_PANEL.h - wallCell * (GRID_ROWS - 1)) / 2 + (compact ? 20 : 28),
+      cell: wallCell,
+    };
+  }
+
+  function screenToNearestGrid(grid, sx, sy, maxDist) {
+    const gx = Math.round((sx - grid.x) / grid.cell);
+    const gy = Math.round((sy - grid.y) / grid.cell);
+    if (gx < 0 || gx >= GRID_COLS || gy < 0 || gy >= GRID_ROWS) return null;
+    const pt = gridToScreen(grid, gx, gy);
+    const dist = Math.hypot(sx - pt.x, sy - pt.y);
+    return dist <= maxDist ? { x: gx, y: gy } : null;
+  }
+
+  function updateHUD(refunded = false) {
+    budgetDisplay.textContent = `${movesLeft} / ${MAX_MOVES}`;
+    budgetDisplay.classList.remove("low", "refunded");
+    if (refunded) {
+      budgetDisplay.classList.add("refunded");
+    } else if (movesLeft <= 2 && gameState === "playing") {
+      budgetDisplay.classList.add("low");
+    }
+    scoreDisplay.textContent = String(score);
+    nextPhaseBtn.disabled = gameState !== "won";
+  }
+
+  function showBanner(type, title, message, buttons = []) {
+    bannerContent.className = "banner-content";
+    if (type) bannerContent.classList.add(type);
+    bannerTitle.textContent = title;
+    bannerMessage.textContent = message;
+    bannerActions.innerHTML = "";
+    buttons.forEach(({ label, className, onClick }) => {
+      const btn = document.createElement("button");
+      btn.className = `btn ${className}`;
+      btn.textContent = label;
+      btn.addEventListener("click", onClick);
+      bannerActions.appendChild(btn);
+    });
+    statusBanner.classList.remove("hidden");
+  }
+
+  function hideBanner() {
+    statusBanner.classList.add("hidden");
+  }
+
+  function startPhase() {
+    gameState = "playing";
+    movesLeft = MAX_MOVES;
+    score = 0;
+    playerPos = { ...START_POS };
+    tracedSegments.clear();
+    guideVisual = gridToScreen(MINI_GRID, START_POS.x, START_POS.y);
+    stylusVisual = gridToScreen(WALL_GRID, START_POS.x, START_POS.y);
+    hideBanner();
+    updateHUD(false);
+  }
+
+  function checkWinCondition() {
+    if (tracedSegments.size !== BLUEPRINT_SEGMENTS.length) return false;
+    return BLUEPRINT_SEGMENTS.every((seg) => tracedSegments.has(seg));
+  }
+
+  function attemptMove(dx, dy) {
+    if (gameState !== "playing") return;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+
+    const nx = playerPos.x + dx;
+    const ny = playerPos.y + dy;
+    if (nx < 0 || nx >= GRID_COLS || ny < 0 || ny >= GRID_ROWS) return;
+    if (movesLeft <= 0) return;
+
+    // Valid move: deduct 1 from movement budget and trace segment
+    movesLeft -= 1;
+    tracedSegments.add(segKey(playerPos.x, playerPos.y, nx, ny));
+    playerPos = { x: nx, y: ny };
+
+    if (checkWinCondition()) {
+      // Exact match: refund all spent moves
+      const spent = MAX_MOVES - movesLeft;
+      movesLeft = MAX_MOVES;
+      score = 1366;
+      gameState = "won";
+      updateHUD(true);
+      showBanner(
+        "success",
+        "Connection Complete!",
+        `Exact blueprint match! ${spent} spent move${spent === 1 ? "" : "s"} refunded.`,
+        [
+          {
+            label: "Play Again",
+            className: "btn-secondary",
+            onClick: startPhase,
+          },
+          {
+            label: "Next Phase",
+            className: "btn-success",
+            onClick: () => {
+              showBanner(
+                "success",
+                "Phase 1 Complete",
+                "You mastered First Connection! Later phases are coming soon.",
+                [
+                  {
+                    label: "Replay Phase 1",
+                    className: "btn-primary",
+                    onClick: startPhase,
+                  },
+                ]
+              );
+            },
+          },
+        ]
+      );
+      return;
+    }
+
+    updateHUD(false);
+
+    if (movesLeft === 0) {
+      gameState = "lost";
+      showBanner(
+        "fail",
+        "Out of Moves!",
+        "The pantograph ran out of movement budget before matching the blueprint.",
+        [
+          {
+            label: "Restart Phase",
+            className: "btn-primary",
+            onClick: startPhase,
+          },
+        ]
+      );
+    }
+  }
+
+  // Keyboard controls (Arrow keys)
+  window.addEventListener("keydown", (e) => {
+    if (gameState !== "playing") return;
+    switch (e.key) {
+      case "ArrowUp":
+        e.preventDefault();
+        attemptMove(0, -1);
+        break;
+      case "ArrowDown":
+        e.preventDefault();
+        attemptMove(0, 1);
+        break;
+      case "ArrowLeft":
+        e.preventDefault();
+        attemptMove(-1, 0);
+        break;
+      case "ArrowRight":
+        e.preventDefault();
+        attemptMove(1, 0);
+        break;
+    }
+  });
+
+  // Mouse controls (Click & Drag on either grid)
+  function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+  }
+
+  function handlePointerAt(sx, sy) {
+    if (gameState !== "playing") return;
+    const wallNode = screenToNearestGrid(WALL_GRID, sx, sy, WALL_GRID.cell * 0.46);
+    const miniNode = screenToNearestGrid(MINI_GRID, sx, sy, MINI_GRID.cell * 0.46);
+    const target = wallNode || miniNode;
+    if (!target) return;
+
+    const dx = target.x - playerPos.x;
+    const dy = target.y - playerPos.y;
+    if (Math.abs(dx) + Math.abs(dy) === 1) {
+      attemptMove(dx, dy);
+    }
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    isDragging = true;
+    const pt = getCanvasCoords(e);
+    handlePointerAt(pt.x, pt.y);
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const pt = getCanvasCoords(e);
+    handlePointerAt(pt.x, pt.y);
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    isDragging = false;
+  });
+
+  canvas.addEventListener("pointercancel", () => {
+    isDragging = false;
+  });
+
+  // HUD buttons
+  startBtn.addEventListener("click", startPhase);
+  restartBtn.addEventListener("click", startPhase);
+  nextPhaseBtn.addEventListener("click", () => {
+    if (gameState === "won") {
+      showBanner(
+        "success",
+        "Phase 1 Complete",
+        "You mastered First Connection! Later phases are coming soon.",
+        [
+          {
+            label: "Replay Phase 1",
+            className: "btn-primary",
+            onClick: startPhase,
+          },
+        ]
+      );
+    }
+  });
+
+  // --- Rendering ---
+  function drawBraidedAqueductBackground(t) {
+    const bgGrad = ctx.createLinearGradient(0, 0, cssWidth, cssHeight);
+    bgGrad.addColorStop(0, "#d8ebe1");
+    bgGrad.addColorStop(0.52, "#cfe8df");
+    bgGrad.addColorStop(1, "#c5dfd7");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    // Distant aqueduct arches
+    ctx.save();
+    ctx.fillStyle = "rgba(246, 250, 239, 0.62)";
+    ctx.strokeStyle = "rgba(59, 116, 95, 0.2)";
+    ctx.lineWidth = 2;
+    const archY = cssHeight * 0.08;
+    const archW = Math.max(70, cssWidth * 0.1);
+    for (let x = -20; x < cssWidth + archW; x += archW) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + archW, 0);
+      ctx.lineTo(x + archW, archY + 55);
+      ctx.arc(x + archW / 2, archY + 55, archW / 2 - 12, 0, Math.PI, true);
+      ctx.lineTo(x, archY + 55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Braided delta water channels
+    const channels = [
+      { yBase: cssHeight * 0.82, amp: cssHeight * 0.035, freq: 0.008, speed: 0.9, width: 22, alpha: 0.32 },
+      { yBase: cssHeight * 0.89, amp: cssHeight * 0.04, freq: 0.007, speed: -0.7, width: 17, alpha: 0.28 },
+      { yBase: cssHeight * 0.96, amp: cssHeight * 0.03, freq: 0.009, speed: 1.1, width: 13, alpha: 0.24 },
+    ];
+
+    channels.forEach((ch) => {
+      ctx.save();
+      ctx.beginPath();
+      for (let x = 0; x <= cssWidth; x += 20) {
+        const y = ch.yBase + Math.sin(x * ch.freq + t * ch.speed) * ch.amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(39, 135, 120, ${ch.alpha})`;
+      ctx.lineWidth = ch.width;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      // Inner bright current
+      ctx.strokeStyle = `rgba(241, 252, 240, ${ch.alpha * 0.85})`;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function drawPanel(x, y, w, h, title, subtitle) {
+    ctx.save();
+    ctx.fillStyle = "rgba(247, 249, 241, 0.94)";
+    ctx.strokeStyle = "rgba(63, 117, 97, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#173c3d";
+    ctx.font = "bold 16px Trebuchet MS, sans-serif";
+    ctx.fillText(title, x + 18, y + 28);
+
+    ctx.fillStyle = "#617e76";
+    ctx.font = "12px Trebuchet MS, sans-serif";
+    ctx.fillText(subtitle, x + 18, y + 46);
+    ctx.restore();
+  }
+
+  function drawGrid(grid, nodeRadius) {
+    ctx.save();
+    // Grid lines
+    ctx.strokeStyle = "rgba(73, 118, 99, 0.2)";
+    ctx.lineWidth = 1.5;
+    for (let gx = 0; gx < GRID_COLS; gx++) {
+      const p1 = gridToScreen(grid, gx, 0);
+      const p2 = gridToScreen(grid, gx, GRID_ROWS - 1);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+    for (let gy = 0; gy < GRID_ROWS; gy++) {
+      const p1 = gridToScreen(grid, 0, gy);
+      const p2 = gridToScreen(grid, GRID_COLS - 1, gy);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+
+    // Grid nodes
+    for (let gy = 0; gy < GRID_ROWS; gy++) {
+      for (let gx = 0; gx < GRID_COLS; gx++) {
+        const pt = gridToScreen(grid, gx, gy);
+        const isStart = gx === START_POS.x && gy === START_POS.y;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, nodeRadius, 0, Math.PI * 2);
+        ctx.fillStyle = isStart ? "#e7bd4c" : "#d6e8df";
+        ctx.fill();
+        ctx.strokeStyle = isStart ? "#fff6ce" : "rgba(39, 135, 120, 0.42)";
+        ctx.lineWidth = isStart ? 2.5 : 1.5;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSegments(grid, segments, color, width, glow = false) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    if (glow) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+    }
+    segments.forEach((key) => {
+      const { x1, y1, x2, y2 } = parseSegKey(key);
+      const p1 = gridToScreen(grid, x1, y1);
+      const p2 = gridToScreen(grid, x2, y2);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function drawPantograph(t) {
+    const targetGuide = gridToScreen(MINI_GRID, playerPos.x, playerPos.y);
+    const targetStylus = gridToScreen(WALL_GRID, playerPos.x, playerPos.y);
+
+    // Smooth interpolation
+    guideVisual.x += (targetGuide.x - guideVisual.x) * 0.22;
+    guideVisual.y += (targetGuide.y - guideVisual.y) * 0.22;
+    stylusVisual.x += (targetStylus.x - stylusVisual.x) * 0.22;
+    stylusVisual.y += (targetStylus.y - stylusVisual.y) * 0.22;
+
+    // Articulated elbow joint between Node 1 and Node 2
+    const midX = (guideVisual.x + stylusVisual.x) / 2;
+    const midY = (guideVisual.y + stylusVisual.y) / 2 - 42 + Math.sin(t * 2) * 3;
+
+    ctx.save();
+    // Mechanical brass arms
+    ctx.strokeStyle = "#bd9145";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(guideVisual.x, guideVisual.y);
+    ctx.lineTo(midX, midY);
+    ctx.lineTo(stylusVisual.x, stylusVisual.y);
+    ctx.stroke();
+
+    // Inner aqua hydraulic conduit
+    ctx.strokeStyle = "rgba(39, 135, 120, 0.78)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Elbow pivot
+    ctx.beginPath();
+    ctx.arc(midX, midY, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#f6f7ef";
+    ctx.fill();
+    ctx.strokeStyle = "#e7bd4c";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Node 1: Guide Node (left)
+    ctx.beginPath();
+    ctx.arc(guideVisual.x, guideVisual.y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = "#177d77";
+    ctx.fill();
+    ctx.strokeStyle = "#f8fbf2";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Node 2: Tracing Stylus Node (right)
+    ctx.beginPath();
+    ctx.arc(stylusVisual.x, stylusVisual.y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = gameState === "won" ? "#258656" : "#e86d4d";
+    ctx.shadowColor = gameState === "won" ? "#258656" : "#e86d4d";
+    ctx.shadowBlur = 14;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff8ed";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function render() {
+    animTime += 0.016;
+    drawBraidedAqueductBackground(animTime);
+
+    // Left: Miniature Blueprint Panel
+    drawPanel(MINI_PANEL.x, MINI_PANEL.y, MINI_PANEL.w, MINI_PANEL.h, "Miniature Blueprint", "Target: Straight-Line Connection");
+    drawGrid(MINI_GRID, Math.max(3, MINI_GRID.cell * 0.09));
+    drawSegments(MINI_GRID, BLUEPRINT_SEGMENTS, "#e86d4d", Math.max(3, MINI_GRID.cell * 0.09), true);
+
+    // Right: Large Tracing Wall Panel
+    drawPanel(WALL_PANEL.x, WALL_PANEL.y, WALL_PANEL.w, WALL_PANEL.h, "Tracing Wall", "Trace with arrow keys or click / drag");
+    drawGrid(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
+    drawSegments(
+      WALL_GRID,
+      tracedSegments,
+      gameState === "won" ? "#258656" : "#177d77",
+      Math.max(4, WALL_GRID.cell * 0.09),
+      true
+    );
+
+    // Pantograph mechanism connecting the two nodes
+    drawPantograph(animTime);
+
+    requestAnimationFrame(render);
+  }
+
+  // Initial state: show Start banner
+  resizeCanvas();
+  const canvasObserver = new ResizeObserver(resizeCanvas);
+  canvasObserver.observe(canvas);
+  window.addEventListener("resize", resizeCanvas);
+  updateHUD(false);
+  showBanner(
+    "",
+    "Phase 1: First Connection",
+    "Use Arrow Keys or Mouse to guide the pantograph and trace the straight-line blueprint onto the large wall.",
+    [
+      {
+        label: "Start Phase 1",
+        className: "btn-primary",
+        onClick: startPhase,
+      },
+    ]
+  );
+
+  requestAnimationFrame(render);
+})();
