@@ -84,6 +84,40 @@
       introText:
         "Connect both blueprint paths using the 4-node pantograph. Follow the highlighted guide points and avoid the two canals!",
     },
+    {
+      id: 4,
+      name: "Phase 4: Canal Navigation",
+      difficulty: "Challenging",
+      maxMoves: 26,
+      startPos: { x: 0, y: 0 },
+      pantographNodes: 5,
+      obstacles: [
+        { x: 0, y: 1 },
+        { x: 2, y: 0 },
+        { x: 1, y: 3 },
+        { x: 3, y: 1 },
+        { x: 4, y: 2 },
+        { x: 2, y: 4 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 2, y: 2 },
+        { x: 3, y: 3 },
+        { x: 4, y: 3 },
+      ],
+      blueprint: [
+        segKey(0, 0, 1, 0),
+        segKey(1, 0, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 3, 3),
+        segKey(3, 3, 4, 3),
+      ],
+      targetDesc: "Target: Zigzag Canal Pathway",
+      introText:
+        "Navigate the 5-node pantograph through the narrow canal network and trace the zigzag blueprint!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -211,7 +245,8 @@
       budgetDisplay.classList.add("low");
     }
     const matchedCount = phase.blueprint.filter((seg) => tracedSegments.has(seg)).length;
-    progressDisplay.textContent = `${matchedCount} / ${phase.blueprint.length}`;
+    const pct = Math.round((matchedCount / phase.blueprint.length) * 100);
+    progressDisplay.textContent = `${matchedCount} / ${phase.blueprint.length} (${pct}%)`;
     scoreDisplay.textContent = String(score);
     nextPhaseBtn.disabled = gameState !== "won";
   }
@@ -274,13 +309,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 3 Complete — Phase 4 Unlocked!",
-        `Final Score: ${score}. You mastered Double Connection! Phase 4 is coming soon.`,
+        "Phase 4 Complete — Phase 5 Unlocked!",
+        `Final Score: ${score}. You navigated the Canal Network! Phase 5 is coming soon.`,
         [
           {
-            label: "Restart Phase 3",
+            label: "Restart Phase 4",
             className: "btn-primary",
-            onClick: () => startPhase(2),
+            onClick: () => startPhase(3),
           },
           {
             label: "Main Menu",
@@ -326,8 +361,8 @@
       const isLast = currentPhaseIdx === PHASES.length - 1;
       showBanner(
         "success",
-        isLast ? "Phase 3 Complete!" : "Connection Complete!",
-        `Exact blueprint match! Moves used: ${spent} (${spent} refunded). Score: ${score}.${isLast ? " Phase 4 unlocked!" : ""}`,
+        isLast ? "Phase 4 Complete!" : "Connection Complete!",
+        `Exact blueprint match! Moves used: ${spent} (${spent} refunded). Score: ${score}.${isLast ? " Phase 5 unlocked!" : ""}`,
         [
           {
             label: "Restart",
@@ -340,7 +375,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Phase 4 (Unlocked)" : "Next Phase",
+            label: isLast ? "Phase 5 (Unlocked)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -574,6 +609,20 @@
         }
         const isStart = gx === start.x && gy === start.y;
         const isGuide = (currentPhase().guidePoints || []).some((p) => p.x === gx && p.y === gy);
+        const isAvailable =
+          grid === WALL_GRID &&
+          gameState === "playing" &&
+          Math.abs(gx - playerPos.x) + Math.abs(gy - playerPos.y) === 1;
+        if (isAvailable) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, nodeRadius * 2.1, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(56, 214, 196, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.restore();
+        }
         if (isGuide && !isStart) {
           ctx.save();
           ctx.beginPath();
@@ -632,8 +681,11 @@
     const midY = (guideVisual.y + stylusVisual.y) / 2 - 42 + Math.sin(t * 2) * 3;
     const hasThirdNode = nodeCount >= 3;
     const hasFourthNode = nodeCount >= 4;
+    const hasFifthNode = nodeCount >= 5;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
+    const mid3X = (guideVisual.x + midX) / 2;
+    const mid3Y = (guideVisual.y + midY) / 2 + 22 + Math.sin(t * 2.2) * 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -697,6 +749,25 @@
       ctx.beginPath();
       ctx.arc(mid2X, mid2Y, 10, 0, Math.PI * 2);
       ctx.fillStyle = "#38d6c4";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Node 5 (Phase 4+): Left-Side Stabilizer Relay Node
+    if (hasFifthNode) {
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(mid3X, mid3Y);
+      ctx.lineTo(midX, midY);
+      ctx.strokeStyle = "rgba(189, 145, 69, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mid3X, mid3Y, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "#e86d4d";
       ctx.strokeStyle = "#fff8ed";
       ctx.lineWidth = 2;
       ctx.fill();
