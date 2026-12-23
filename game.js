@@ -421,6 +421,59 @@
       introText:
         "Trace the complex geometric blueprint in exact sequence using the 12-node pantograph. A faint preview guides your route!",
     },
+    {
+      id: 12,
+      name: "Phase 12: Braid Connection",
+      difficulty: "Advanced+",
+      maxMoves: 55,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 14,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+        { x: 2, y: 0 },
+        { x: 2, y: 4 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+        { x: 4, y: 2 },
+      ],
+      branches: [
+        { name: "Braid 1", count: 4 },
+        { name: "Braid 2", count: 4 },
+        { name: "Braid 3", count: 4 },
+        { name: "Braid 4", count: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 2),
+        segKey(2, 2, 3, 1),
+        segKey(3, 1, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 2),
+        segKey(2, 2, 1, 3),
+        segKey(1, 3, 0, 2),
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 2, 1),
+        segKey(2, 1, 3, 2),
+        segKey(3, 2, 2, 3),
+        segKey(2, 3, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+      ],
+      targetDesc: "Target: 4 Braided Pathways (55 Moves)",
+      introText:
+        "Connect all four braided pathways in sequence using the 14-node pantograph without breaking existing connections!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -665,13 +718,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 11 Complete — Phase 12 Unlocked!",
-        `Final Score: ${score}. You mastered the Complex Blueprint! Phase 12 is coming soon.`,
+        "Phase 12 Complete — Phase 13 Unlocked!",
+        `Final Score: ${score}. You mastered Braid Connection! Phase 13 is coming soon.`,
         [
           {
-            label: "Restart Phase 11",
+            label: "Restart Phase 12",
             className: "btn-primary",
-            onClick: () => startPhase(10),
+            onClick: () => startPhase(11),
           },
           {
             label: "Main Menu",
@@ -752,7 +805,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 12)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 13)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1150,6 +1203,7 @@
     const hasNinthNode = nodeCount >= 9;
     const hasTenthNode = nodeCount >= 10;
     const hasTwelveNodes = nodeCount >= 12;
+    const hasFourteenNodes = nodeCount >= 14;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1371,6 +1425,37 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 7.5, 0, Math.PI * 2);
         ctx.fillStyle = "#2b7fff";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 13 & 14 (Phase 12+): Braided Harmonic Cross-Nodes
+    if (hasFourteenNodes) {
+      const n13X = (midX + mid2X) / 2;
+      const n13Y = (midY + mid2Y) / 2 - 20 + Math.cos(t * 3.6) * 2;
+      const n14X = (mid3X + mid5X) / 2;
+      const n14Y = (mid3Y + mid5Y) / 2 + 20 + Math.sin(t * 3.8) * 2;
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(n13X, n13Y);
+      ctx.lineTo(mid2X, mid2Y);
+      ctx.moveTo(mid3X, mid3Y);
+      ctx.lineTo(n14X, n14Y);
+      ctx.lineTo(mid5X, mid5Y);
+      ctx.strokeStyle = "rgba(46, 204, 113, 0.7)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      [
+        [n13X, n13Y],
+        [n14X, n14Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 7, 0, Math.PI * 2);
+        ctx.fillStyle = "#2ecc71";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 2;
         ctx.fill();
