@@ -157,6 +157,48 @@
       introText:
         "Complete the geometric blueprint in exact order using the 6-node pantograph. Mouse supports diagonal moves!",
     },
+    {
+      id: 6,
+      name: "Phase 6: Multiple Nodes",
+      difficulty: "Intermediate",
+      maxMoves: 35,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 7,
+      allowDiagonal: true,
+      ordered: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 0, y: 4 },
+        { x: 2, y: 2 },
+        { x: 4, y: 0 },
+        { x: 4, y: 4 },
+      ],
+      guidePoints: [
+        { x: 1, y: 2 },
+        { x: 3, y: 1 },
+        { x: 4, y: 2 },
+        { x: 1, y: 3 },
+      ],
+      branches: [
+        { name: "Path A", count: 4 },
+        { name: "Path B", count: 2 },
+        { name: "Path C", count: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 3, 1),
+        segKey(3, 1, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(3, 2, 3, 3),
+        segKey(3, 3, 2, 3),
+        segKey(2, 3, 1, 3),
+      ],
+      targetDesc: "Target: 3 Branching Pathways (In Order)",
+      introText:
+        "Control the 7-node pantograph to connect all three branching pathways in sequence without crossing canal obstacles!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -290,7 +332,17 @@
       ? orderedProgress
       : phase.blueprint.filter((seg) => tracedSegments.has(seg)).length;
     const pct = Math.round((matchedCount / phase.blueprint.length) * 100);
-    progressDisplay.textContent = `${matchedCount} / ${phase.blueprint.length} (${pct}%)`;
+    if (phase.branches) {
+      let rem = matchedCount;
+      const parts = phase.branches.map((b, idx) => {
+        const done = Math.min(b.count, Math.max(0, rem));
+        rem -= done;
+        return `${String.fromCharCode(65 + idx)}:${done}/${b.count}`;
+      });
+      progressDisplay.textContent = parts.join(" ");
+    } else {
+      progressDisplay.textContent = `${matchedCount} / ${phase.blueprint.length} (${pct}%)`;
+    }
     progressBar.style.width = `${pct}%`;
     scoreDisplay.textContent = String(score);
     nextPhaseBtn.disabled = gameState !== "won";
@@ -368,13 +420,13 @@
     } else {
       showBanner(
         "success",
-        "Stage 1 Complete — Phase 6 Unlocked!",
-        `Final Score: ${score}. You mastered the Perfect Blueprint! Phase 6 is coming soon.`,
+        "Phase 6 Complete — Phase 7 Unlocked!",
+        `Final Score: ${score}. You mastered Multiple Nodes! Phase 7 is coming soon.`,
         [
           {
-            label: "Restart Phase 5",
+            label: "Restart Phase 6",
             className: "btn-primary",
-            onClick: () => startPhase(4),
+            onClick: () => startPhase(5),
           },
           {
             label: "Main Menu",
@@ -453,7 +505,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 6)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 7)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -763,12 +815,15 @@
     const hasFourthNode = nodeCount >= 4;
     const hasFifthNode = nodeCount >= 5;
     const hasSixthNode = nodeCount >= 6;
+    const hasSeventhNode = nodeCount >= 7;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
     const mid3Y = (guideVisual.y + midY) / 2 + 22 + Math.sin(t * 2.2) * 3;
     const mid4X = (mid3X + mid2X) / 2;
     const mid4Y = (mid3Y + mid2Y) / 2 + 18 + Math.cos(t * 2.4) * 3;
+    const mid5X = (midX + mid4X) / 2;
+    const mid5Y = (midY + mid4Y) / 2 - 12 + Math.sin(t * 2.6) * 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -870,6 +925,25 @@
       ctx.beginPath();
       ctx.arc(mid4X, mid4Y, 9, 0, Math.PI * 2);
       ctx.fillStyle = "#2b7fff";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Node 7 (Phase 6+): Central Harmonic Coupler Node
+    if (hasSeventhNode) {
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(mid5X, mid5Y);
+      ctx.lineTo(mid4X, mid4Y);
+      ctx.strokeStyle = "rgba(46, 204, 113, 0.75)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mid5X, mid5Y, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#2ecc71";
       ctx.strokeStyle = "#fff8ed";
       ctx.lineWidth = 2;
       ctx.fill();
