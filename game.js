@@ -326,6 +326,51 @@
       introText:
         "Plan your route carefully! Complete the interconnected geometric blueprint with only 25 moves using the 9-node pantograph.",
     },
+    {
+      id: 10,
+      name: "Phase 10: Floodgate Challenge",
+      difficulty: "Stage 2 Finale",
+      maxMoves: 45,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 10,
+      allowDiagonal: true,
+      ordered: false,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 1, y: 4 },
+        { x: 3, y: 0 },
+      ],
+      rotatingGates: [
+        { x: 1, y: 2, period: 3.8, phase: 0 },
+        { x: 2, y: 1, period: 4.4, phase: 1.4 },
+        { x: 3, y: 3, period: 5.0, phase: 2.6 },
+      ],
+      guidePoints: [
+        { x: 2, y: 2 },
+        { x: 4, y: 2 },
+        { x: 2, y: 0 },
+        { x: 4, y: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(2, 2, 2, 1),
+        segKey(2, 1, 1, 1),
+        segKey(1, 1, 1, 0),
+        segKey(1, 0, 2, 0),
+        segKey(2, 2, 2, 3),
+        segKey(2, 3, 3, 3),
+        segKey(3, 3, 3, 4),
+        segKey(3, 4, 4, 4),
+      ],
+      targetDesc: "Target: Floodgate Network (45 Moves)",
+      introText:
+        "Navigate silted canal locks and timed floodgates using the 10-node pantograph. Watch for amber warnings before gates close!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -570,13 +615,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 9 Complete — Phase 10 Unlocked!",
-        `Final Score: ${score}. You mastered Limited Moves! Phase 10 is coming soon.`,
+        "Stage 2 Complete — Phase 11 Unlocked!",
+        `Final Score: ${score}. You conquered the Floodgate Challenge! Phase 11 is coming soon.`,
         [
           {
-            label: "Restart Phase 9",
+            label: "Restart Phase 10",
             className: "btn-primary",
-            onClick: () => startPhase(8),
+            onClick: () => startPhase(9),
           },
           {
             label: "Main Menu",
@@ -657,7 +702,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 10)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 11)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -982,16 +1027,25 @@
       ctx.restore();
     });
 
-    // Rotating canal gates
+    // Rotating canal gates / floodgates
     (phase.rotatingGates || []).forEach((gate) => {
       const pt = gridToScreen(grid, gate.x, gate.y);
-      const closed = isGateClosed(gate);
+      const sinVal = Math.sin((animTime / gate.period) * Math.PI * 2 + gate.phase);
+      const closed = sinVal > 0.25;
+      const closingSoon = !closed && sinVal > -0.15;
       const angle = closed ? 0 : Math.PI / 2;
       const r = nodeRadius * 2.2;
       ctx.save();
+      if (closingSoon) {
+        ctx.strokeStyle = `rgba(241, 196, 15, ${0.5 + 0.4 * Math.sin(animTime * 10)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.translate(pt.x, pt.y);
       ctx.rotate(angle);
-      ctx.strokeStyle = closed ? "#e74c3c" : "rgba(56, 214, 196, 0.5)";
+      ctx.strokeStyle = closed ? "#e74c3c" : closingSoon ? "#f1c40f" : "rgba(56, 214, 196, 0.5)";
       ctx.lineWidth = closed ? 5 : 3;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -1044,6 +1098,7 @@
     const hasSeventhNode = nodeCount >= 7;
     const hasEighthNode = nodeCount >= 8;
     const hasNinthNode = nodeCount >= 9;
+    const hasTenthNode = nodeCount >= 10;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1056,6 +1111,8 @@
     const mid6Y = (mid5Y + stylusVisual.y) / 2 - 14 + Math.cos(t * 2.8) * 3;
     const mid7X = (guideVisual.x + mid3X) / 2;
     const mid7Y = (guideVisual.y + mid3Y) / 2 - 16 + Math.sin(t * 3.0) * 3;
+    const mid8X = (mid4X + stylusVisual.x) / 2;
+    const mid8Y = (mid4Y + stylusVisual.y) / 2 + 16 + Math.cos(t * 3.2) * 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -1214,6 +1271,25 @@
       ctx.beginPath();
       ctx.arc(mid7X, mid7Y, 8, 0, Math.PI * 2);
       ctx.fillStyle = "#2b7fff";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Node 10 (Phase 10+): Floodgate Harmonic Anchor Node
+    if (hasTenthNode) {
+      ctx.beginPath();
+      ctx.moveTo(mid4X, mid4Y);
+      ctx.lineTo(mid8X, mid8Y);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(46, 204, 113, 0.8)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mid8X, mid8Y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#2ecc71";
       ctx.strokeStyle = "#fff8ed";
       ctx.lineWidth = 2;
       ctx.fill();
