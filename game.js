@@ -371,6 +371,56 @@
       introText:
         "Navigate silted canal locks and timed floodgates using the 10-node pantograph. Watch for amber warnings before gates close!",
     },
+    {
+      id: 11,
+      name: "Phase 11: Complex Blueprint",
+      difficulty: "Advanced",
+      maxMoves: 50,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 12,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 1, y: 4 },
+        { x: 3, y: 4 },
+      ],
+      guidePoints: [
+        { x: 2, y: 0 },
+        { x: 3, y: 1 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+        { x: 4, y: 3 },
+      ],
+      branches: [
+        { name: "Entry", count: 2 },
+        { name: "Triangle", count: 3 },
+        { name: "Square", count: 5 },
+        { name: "Branch", count: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 3, 3),
+        segKey(3, 3, 2, 3),
+        segKey(2, 3, 1, 3),
+        segKey(1, 3, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(4, 2, 4, 3),
+      ],
+      targetDesc: "Target: Complex Geometry (50 Moves)",
+      introText:
+        "Trace the complex geometric blueprint in exact sequence using the 12-node pantograph. A faint preview guides your route!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -615,13 +665,13 @@
     } else {
       showBanner(
         "success",
-        "Stage 2 Complete — Phase 11 Unlocked!",
-        `Final Score: ${score}. You conquered the Floodgate Challenge! Phase 11 is coming soon.`,
+        "Phase 11 Complete — Phase 12 Unlocked!",
+        `Final Score: ${score}. You mastered the Complex Blueprint! Phase 12 is coming soon.`,
         [
           {
-            label: "Restart Phase 10",
+            label: "Restart Phase 11",
             className: "btn-primary",
-            onClick: () => startPhase(9),
+            onClick: () => startPhase(10),
           },
           {
             label: "Main Menu",
@@ -702,7 +752,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 11)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 12)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1099,6 +1149,7 @@
     const hasEighthNode = nodeCount >= 8;
     const hasNinthNode = nodeCount >= 9;
     const hasTenthNode = nodeCount >= 10;
+    const hasTwelveNodes = nodeCount >= 12;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1296,6 +1347,37 @@
       ctx.stroke();
     }
 
+    // Nodes 11 & 12 (Phase 11+): Dual Precision Truss Nodes
+    if (hasTwelveNodes) {
+      const n11X = (guideVisual.x + mid7X) / 2;
+      const n11Y = (guideVisual.y + mid7Y) / 2 + 18 + Math.sin(t * 3.4) * 2;
+      const n12X = (mid6X + mid8X) / 2;
+      const n12Y = (mid6Y + mid8Y) / 2;
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(n11X, n11Y);
+      ctx.lineTo(mid7X, mid7Y);
+      ctx.moveTo(mid6X, mid6Y);
+      ctx.lineTo(n12X, n12Y);
+      ctx.lineTo(mid8X, mid8Y);
+      ctx.strokeStyle = "rgba(43, 127, 255, 0.7)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      [
+        [n11X, n11Y],
+        [n12X, n12Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#2b7fff";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
     // Node 2: Tracing Stylus Node (right)
     ctx.beginPath();
     ctx.arc(stylusVisual.x, stylusVisual.y, 14, 0, Math.PI * 2);
@@ -1323,6 +1405,9 @@
     // Right: Large Tracing Wall Panel
     drawPanel(WALL_PANEL.x, WALL_PANEL.y, WALL_PANEL.w, WALL_PANEL.h, "Tracing Wall", "Trace with arrow keys or click / drag");
     drawGrid(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
+    if (phase.preview && gameState === "playing") {
+      drawSegments(WALL_GRID, phase.blueprint, "rgba(43, 127, 255, 0.18)", Math.max(3, WALL_GRID.cell * 0.06), false);
+    }
     drawMovingMechanisms(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
 
     // Visual indicators for correct (blue in Phase 5, aqua in Phases 1-4) vs incorrect (red)
