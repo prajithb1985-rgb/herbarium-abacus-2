@@ -637,6 +637,63 @@
       introText:
         "Coordinate the 18-node pantograph across all five pathways in order, avoiding moving platforms and floodgates!",
     },
+    {
+      id: 16,
+      name: "Phase 16: Rapid Repositioning",
+      difficulty: "Expert",
+      maxMoves: 75,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 20,
+      allowDiagonal: true,
+      ordered: false,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      movingPlatforms: [
+        { x1: 1, y1: 1, x2: 3, y2: 1, period: 3.2, phase: 0 },
+        { x1: 1, y1: 3, x2: 3, y2: 3, period: 3.6, phase: 1.8 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 2, period: 4.0, phase: 0.5 },
+      ],
+      repositionZones: [
+        { x: 0, y: 2, toX: 4, toY: 2 },
+        { x: 4, y: 2, toX: 0, toY: 2 },
+        { x: 2, y: 0, toX: 2, toY: 4 },
+        { x: 2, y: 4, toX: 2, toY: 0 },
+      ],
+      guidePoints: [
+        { x: 1, y: 2 },
+        { x: 3, y: 2 },
+        { x: 2, y: 1 },
+        { x: 2, y: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 4),
+        segKey(2, 4, 1, 3),
+        segKey(1, 3, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(2, 0, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 2, 3),
+        segKey(2, 3, 2, 4),
+      ],
+      targetDesc: "Target: Rapid Repositioning (75 Moves)",
+      introText:
+        "Use the violet repositioning zones to warp between opposite canal sides and complete the 20-node blueprint!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -884,13 +941,13 @@
     } else {
       showBanner(
         "success",
-        "Stage 3 Complete — Phase 16 Unlocked!",
-        `Final Score: ${score}. You conquered the Multi-Node Puzzle! Phase 16 is coming soon.`,
+        "Phase 16 Complete — Phase 17 Unlocked!",
+        `Final Score: ${score}. You mastered Rapid Repositioning! Phase 17 is coming soon.`,
         [
           {
-            label: "Restart Phase 15",
+            label: "Restart Phase 16",
             className: "btn-primary",
-            onClick: () => startPhase(14),
+            onClick: () => startPhase(15),
           },
           {
             label: "Main Menu",
@@ -930,6 +987,14 @@
     const key = segKey(playerPos.x, playerPos.y, nx, ny);
     tracedSegments.add(key);
     playerPos = { x: nx, y: ny };
+
+    // Repositioning zone check (Phase 16+)
+    const repo = (phase.repositionZones || []).find((z) => z.x === nx && z.y === ny);
+    if (repo && !isObstacle(repo.toX, repo.toY)) {
+      playerPos = { x: repo.toX, y: repo.toY };
+      const destPt = gridToScreen(WALL_GRID, repo.toX, repo.toY);
+      sectionBursts.push({ x: destPt.x, y: destPt.y, life: 1.2 });
+    }
 
     if (phase.ordered) {
       if (orderedProgress < phase.blueprint.length && phase.blueprint[orderedProgress] === key) {
@@ -971,7 +1036,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 16)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 17)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1264,6 +1329,16 @@
           ctx.stroke();
           ctx.restore();
         }
+        const isRepo = (currentPhase().repositionZones || []).some((z) => z.x === gx && z.y === gy);
+        if (isRepo) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, nodeRadius * 2.3, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(165, 94, 234, ${0.55 + 0.35 * Math.sin(animTime * 4)})`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, nodeRadius, 0, Math.PI * 2);
         ctx.fillStyle = isStart ? "#e7bd4c" : isGuide ? "#38d6c4" : "#d6e8df";
@@ -1373,6 +1448,7 @@
     const hasFifteenNodes = nodeCount >= 15;
     const hasSixteenNodes = nodeCount >= 16;
     const hasEighteenNodes = nodeCount >= 18;
+    const hasTwentyNodes = nodeCount >= 20;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1698,6 +1774,36 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 6.5, 0, Math.PI * 2);
         ctx.fillStyle = "#e7bd4c";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 19 & 20 (Phase 16+): Rapid Repositioning Warp Couplers
+    if (hasTwentyNodes) {
+      const n19X = (guideVisual.x + mid4X) / 2;
+      const n19Y = (guideVisual.y + mid4Y) / 2 - 22 + Math.sin(t * 4.8) * 2;
+      const n20X = (mid4X + stylusVisual.x) / 2;
+      const n20Y = (mid4Y + stylusVisual.y) / 2 - 22 + Math.cos(t * 5.0) * 2;
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(n19X, n19Y);
+      ctx.lineTo(mid4X, mid4Y);
+      ctx.lineTo(n20X, n20Y);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(165, 94, 234, 0.75)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      [
+        [n19X, n19Y],
+        [n20X, n20Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#a55eea";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 2;
         ctx.fill();
