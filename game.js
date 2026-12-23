@@ -4,6 +4,7 @@
 
   const budgetDisplay = document.getElementById("budgetDisplay");
   const progressDisplay = document.getElementById("progressDisplay");
+  const progressBar = document.getElementById("progressBar");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const phaseSubtitle = document.getElementById("phaseSubtitle");
   const diffPill = document.getElementById("diffPill");
@@ -118,6 +119,44 @@
       introText:
         "Navigate the 5-node pantograph through the narrow canal network and trace the zigzag blueprint!",
     },
+    {
+      id: 5,
+      name: "Phase 5: Perfect Blueprint",
+      difficulty: "Stage 1 Finale",
+      maxMoves: 30,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 6,
+      allowDiagonal: true,
+      ordered: true,
+      obstacles: [
+        { x: 0, y: 1 },
+        { x: 0, y: 3 },
+        { x: 4, y: 1 },
+        { x: 4, y: 3 },
+      ],
+      guidePoints: [
+        { x: 1, y: 2 },
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 2, y: 2 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 3, 1),
+        segKey(3, 1, 2, 2),
+        segKey(2, 2, 3, 3),
+        segKey(3, 3, 2, 3),
+        segKey(2, 3, 1, 3),
+        segKey(1, 3, 1, 2),
+      ],
+      targetDesc: "Target: Geometric Blueprint (In Order)",
+      introText:
+        "Complete the geometric blueprint in exact order using the 6-node pantograph. Mouse supports diagonal moves!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -136,6 +175,9 @@
   let score = 0;
   let playerPos = { ...PHASES[0].startPos };
   let tracedSegments = new Set();
+  let orderedProgress = 0;
+  let phaseStartTime = Date.now();
+  let sectionBursts = [];
   let isDragging = false;
   let successAnim = 0;
 
@@ -244,9 +286,12 @@
     } else if (movesLeft <= 2 && gameState === "playing") {
       budgetDisplay.classList.add("low");
     }
-    const matchedCount = phase.blueprint.filter((seg) => tracedSegments.has(seg)).length;
+    const matchedCount = phase.ordered
+      ? orderedProgress
+      : phase.blueprint.filter((seg) => tracedSegments.has(seg)).length;
     const pct = Math.round((matchedCount / phase.blueprint.length) * 100);
     progressDisplay.textContent = `${matchedCount} / ${phase.blueprint.length} (${pct}%)`;
+    progressBar.style.width = `${pct}%`;
     scoreDisplay.textContent = String(score);
     nextPhaseBtn.disabled = gameState !== "won";
   }
@@ -271,6 +316,17 @@
     statusBanner.classList.add("hidden");
   }
 
+  function saveCompletedPhase(phaseId) {
+    try {
+      const saved = JSON.parse(localStorage.getItem("g1366_progress") || "{}");
+      saved.highestCompleted = Math.max(saved.highestCompleted || 0, phaseId);
+      saved.lastScore = score;
+      localStorage.setItem("g1366_progress", JSON.stringify(saved));
+    } catch (_) {
+      // Ignore storage errors in restricted environments
+    }
+  }
+
   function startPhase(phaseIdx = currentPhaseIdx) {
     currentPhaseIdx = phaseIdx;
     const phase = currentPhase();
@@ -278,6 +334,9 @@
     movesLeft = phase.maxMoves;
     playerPos = { ...phase.startPos };
     tracedSegments.clear();
+    orderedProgress = 0;
+    phaseStartTime = Date.now();
+    sectionBursts = [];
     successAnim = 0;
     guideVisual = gridToScreen(MINI_GRID, playerPos.x, playerPos.y);
     stylusVisual = gridToScreen(WALL_GRID, playerPos.x, playerPos.y);
@@ -309,13 +368,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 4 Complete — Phase 5 Unlocked!",
-        `Final Score: ${score}. You navigated the Canal Network! Phase 5 is coming soon.`,
+        "Stage 1 Complete — Phase 6 Unlocked!",
+        `Final Score: ${score}. You mastered the Perfect Blueprint! Phase 6 is coming soon.`,
         [
           {
-            label: "Restart Phase 4",
+            label: "Restart Phase 5",
             className: "btn-primary",
-            onClick: () => startPhase(3),
+            onClick: () => startPhase(4),
           },
           {
             label: "Main Menu",
@@ -328,14 +387,21 @@
   }
 
   function checkWinCondition() {
-    const bp = currentPhase().blueprint;
+    const phase = currentPhase();
+    const bp = phase.blueprint;
+    if (phase.ordered) {
+      return orderedProgress === bp.length && tracedSegments.size === bp.length;
+    }
     if (tracedSegments.size !== bp.length) return false;
     return bp.every((seg) => tracedSegments.has(seg));
   }
 
   function attemptMove(dx, dy) {
     if (gameState !== "playing") return;
-    if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+    const phase = currentPhase();
+    const manhattan = Math.abs(dx) + Math.abs(dy);
+    const isDiag = phase.allowDiagonal && Math.abs(dx) === 1 && Math.abs(dy) === 1;
+    if (manhattan !== 1 && !isDiag) return;
 
     const nx = playerPos.x + dx;
     const ny = playerPos.y + dy;
@@ -343,26 +409,38 @@
     if (isObstacle(nx, ny)) return;
     if (movesLeft <= 0) return;
 
-    const phase = currentPhase();
-
     // Valid move: deduct 1 from movement budget and trace segment
     movesLeft -= 1;
-    tracedSegments.add(segKey(playerPos.x, playerPos.y, nx, ny));
+    const key = segKey(playerPos.x, playerPos.y, nx, ny);
+    tracedSegments.add(key);
     playerPos = { x: nx, y: ny };
+
+    if (phase.ordered) {
+      if (orderedProgress < phase.blueprint.length && phase.blueprint[orderedProgress] === key) {
+        orderedProgress += 1;
+        const pt = gridToScreen(WALL_GRID, nx, ny);
+        sectionBursts.push({ x: pt.x, y: pt.y, life: 1 });
+      }
+    } else if (phase.blueprint.includes(key)) {
+      const pt = gridToScreen(WALL_GRID, nx, ny);
+      sectionBursts.push({ x: pt.x, y: pt.y, life: 1 });
+    }
 
     if (checkWinCondition()) {
       // Exact match: refund all spent moves
       const spent = phase.maxMoves - movesLeft;
+      const elapsedSec = ((Date.now() - phaseStartTime) / 1000).toFixed(1);
       movesLeft = phase.maxMoves;
       score += 100 + movesLeft * 10;
       gameState = "won";
       successAnim = 1;
+      saveCompletedPhase(phase.id);
       updateHUD(true);
       const isLast = currentPhaseIdx === PHASES.length - 1;
       showBanner(
         "success",
-        isLast ? "Phase 4 Complete!" : "Connection Complete!",
-        `Exact blueprint match! Moves used: ${spent} (${spent} refunded). Score: ${score}.${isLast ? " Phase 5 unlocked!" : ""}`,
+        isLast ? "Stage 1 Complete!" : "Connection Complete!",
+        `Exact match in ${elapsedSec}s! Moves used: ${spent} (${spent} refunded). Score: ${score}.${isLast ? " Phase 6 unlocked!" : ""}`,
         [
           {
             label: "Restart",
@@ -375,7 +453,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Phase 5 (Unlocked)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 6)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -444,7 +522,9 @@
 
     const dx = target.x - playerPos.x;
     const dy = target.y - playerPos.y;
-    if (Math.abs(dx) + Math.abs(dy) === 1) {
+    const isOrth = Math.abs(dx) + Math.abs(dy) === 1;
+    const isDiag = currentPhase().allowDiagonal && Math.abs(dx) === 1 && Math.abs(dy) === 1;
+    if (isOrth || isDiag) {
       attemptMove(dx, dy);
     }
   }
@@ -682,10 +762,13 @@
     const hasThirdNode = nodeCount >= 3;
     const hasFourthNode = nodeCount >= 4;
     const hasFifthNode = nodeCount >= 5;
+    const hasSixthNode = nodeCount >= 6;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
     const mid3Y = (guideVisual.y + midY) / 2 + 22 + Math.sin(t * 2.2) * 3;
+    const mid4X = (mid3X + mid2X) / 2;
+    const mid4Y = (mid3Y + mid2Y) / 2 + 18 + Math.cos(t * 2.4) * 3;
 
     ctx.save();
     // Mechanical brass arms
@@ -774,6 +857,25 @@
       ctx.stroke();
     }
 
+    // Node 6 (Phase 5+): Lower Cross-Bridge Stabilizer Node
+    if (hasSixthNode) {
+      ctx.beginPath();
+      ctx.moveTo(mid3X, mid3Y);
+      ctx.lineTo(mid4X, mid4Y);
+      ctx.lineTo(mid2X, mid2Y);
+      ctx.strokeStyle = "rgba(43, 127, 255, 0.75)";
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mid4X, mid4Y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = "#2b7fff";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
     // Node 2: Tracing Stylus Node (right)
     ctx.beginPath();
     ctx.arc(stylusVisual.x, stylusVisual.y, 14, 0, Math.PI * 2);
@@ -802,14 +904,32 @@
     drawPanel(WALL_PANEL.x, WALL_PANEL.y, WALL_PANEL.w, WALL_PANEL.h, "Tracing Wall", "Trace with arrow keys or click / drag");
     drawGrid(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
 
-    // Visual indicators for correct vs incorrect traced connections
+    // Visual indicators for correct (blue in Phase 5, aqua in Phases 1-4) vs incorrect (red)
     const bpSet = new Set(phase.blueprint);
     const segWidth = Math.max(4, WALL_GRID.cell * 0.09);
+    const correctColor = phase.id >= 5 ? "#2b7fff" : "#177d77";
     tracedSegments.forEach((key) => {
       const isCorrect = bpSet.has(key);
-      const color = gameState === "won" ? "#258656" : isCorrect ? "#177d77" : "#d94343";
+      const color = gameState === "won" ? "#258656" : isCorrect ? correctColor : "#d94343";
       drawSegments(WALL_GRID, [key], color, segWidth, true);
     });
+
+    // Small celebration bursts when individual sections are completed
+    for (let i = sectionBursts.length - 1; i >= 0; i--) {
+      const b = sectionBursts[i];
+      b.life -= 0.04;
+      if (b.life <= 0) {
+        sectionBursts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = `rgba(43, 127, 255, ${b.life})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, (1 - b.life) * 34 + 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Success animation: expanding celebratory rings on the tracing wall
     if (gameState === "won" && successAnim > 0) {
