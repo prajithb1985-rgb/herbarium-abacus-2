@@ -474,6 +474,61 @@
       introText:
         "Connect all four braided pathways in sequence using the 14-node pantograph without breaking existing connections!",
     },
+    {
+      id: 13,
+      name: "Phase 13: Silted Locks",
+      difficulty: "Very Hard",
+      maxMoves: 60,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 15,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 1, y: 2 },
+        { x: 2, y: 1 },
+        { x: 3, y: 2 },
+        { x: 2, y: 3 },
+        { x: 0, y: 0 },
+        { x: 4, y: 4 },
+      ],
+      guidePoints: [
+        { x: 0, y: 1 },
+        { x: 1, y: 0 },
+        { x: 3, y: 0 },
+        { x: 4, y: 1 },
+        { x: 4, y: 3 },
+        { x: 3, y: 4 },
+        { x: 1, y: 4 },
+      ],
+      branches: [
+        { name: "Lock 1", count: 4 },
+        { name: "Lock 2", count: 4 },
+        { name: "Lock 3", count: 4 },
+        { name: "Lock 4", count: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 0, 1),
+        segKey(0, 1, 1, 0),
+        segKey(1, 0, 2, 0),
+        segKey(2, 0, 3, 0),
+        segKey(3, 0, 4, 1),
+        segKey(4, 1, 4, 2),
+        segKey(4, 2, 4, 3),
+        segKey(4, 3, 3, 4),
+        segKey(3, 4, 2, 4),
+        segKey(2, 4, 1, 4),
+        segKey(1, 4, 0, 3),
+        segKey(0, 3, 0, 2),
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 2),
+        segKey(2, 2, 3, 3),
+        segKey(3, 3, 4, 2),
+      ],
+      targetDesc: "Target: Alternative Routes Around Silted Locks",
+      introText:
+        "Navigate around permanently silted canal locks using the 15-node pantograph. Follow blue available paths and avoid red blocked locks!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -718,13 +773,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 12 Complete — Phase 13 Unlocked!",
-        `Final Score: ${score}. You mastered Braid Connection! Phase 13 is coming soon.`,
+        "Phase 13 Complete — Phase 14 Unlocked!",
+        `Final Score: ${score}. You conquered Silted Locks! Phase 14 is coming soon.`,
         [
           {
-            label: "Restart Phase 12",
+            label: "Restart Phase 13",
             className: "btn-primary",
-            onClick: () => startPhase(11),
+            onClick: () => startPhase(12),
           },
           {
             label: "Main Menu",
@@ -805,7 +860,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 13)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 14)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1204,6 +1259,7 @@
     const hasTenthNode = nodeCount >= 10;
     const hasTwelveNodes = nodeCount >= 12;
     const hasFourteenNodes = nodeCount >= 14;
+    const hasFifteenNodes = nodeCount >= 15;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1461,6 +1517,27 @@
         ctx.fill();
         ctx.stroke();
       });
+    }
+
+    // Node 15 (Phase 13+): Master Silted-Lock Bypass Node
+    if (hasFifteenNodes) {
+      const n15X = (midX + mid4X) / 2;
+      const n15Y = (midY + mid4Y) / 2 + 26 + Math.sin(t * 4.0) * 2;
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(n15X, n15Y);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(232, 109, 77, 0.75)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(n15X, n15Y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#e86d4d";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
     }
 
     // Node 2: Tracing Stylus Node (right)
