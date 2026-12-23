@@ -529,6 +529,114 @@
       introText:
         "Navigate around permanently silted canal locks using the 15-node pantograph. Follow blue available paths and avoid red blocked locks!",
     },
+    {
+      id: 14,
+      name: "Phase 14: Precision Challenge",
+      difficulty: "Very Hard",
+      maxMoves: 65,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 16,
+      allowDiagonal: true,
+      ordered: false,
+      preview: true,
+      precisionMode: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      guidePoints: [
+        { x: 2, y: 0 },
+        { x: 4, y: 2 },
+        { x: 2, y: 4 },
+        { x: 2, y: 2 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 4),
+        segKey(2, 4, 1, 3),
+        segKey(1, 3, 0, 2),
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 2, 1),
+        segKey(2, 1, 2, 0),
+        segKey(2, 2, 2, 3),
+        segKey(2, 3, 2, 4),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+      ],
+      targetDesc: "Target: Symmetrical Precision (65 Moves)",
+      introText:
+        "Trace the symmetrical blueprint with exact precision using the 16-node pantograph. Aligned lines glow green!",
+    },
+    {
+      id: 15,
+      name: "Phase 15: Multi-Node Puzzle",
+      difficulty: "Stage 3 Finale",
+      maxMoves: 70,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 18,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      movingPlatforms: [
+        { x1: 1, y1: 2, x2: 3, y2: 2, period: 3.4, phase: 0 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 1, period: 4.2, phase: 0.8 },
+        { x: 2, y: 3, period: 4.2, phase: 2.9 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 4, y: 2 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+      ],
+      branches: [
+        { name: "Path 1", count: 4 },
+        { name: "Path 2", count: 4 },
+        { name: "Path 3", count: 4 },
+        { name: "Path 4", count: 4 },
+        { name: "Path 5", count: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 0, 1),
+        segKey(0, 1, 1, 0),
+        segKey(1, 0, 2, 0),
+        segKey(2, 0, 3, 0),
+        segKey(3, 0, 4, 1),
+        segKey(4, 1, 4, 2),
+        segKey(4, 2, 4, 3),
+        segKey(4, 3, 3, 4),
+        segKey(3, 4, 2, 4),
+        segKey(2, 4, 1, 4),
+        segKey(1, 4, 0, 3),
+        segKey(0, 3, 0, 2),
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 2),
+        segKey(2, 2, 3, 1),
+        segKey(3, 1, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 2),
+        segKey(2, 2, 1, 3),
+        segKey(1, 3, 0, 2),
+      ],
+      targetDesc: "Target: 5 Interconnected Pathways (70 Moves)",
+      introText:
+        "Coordinate the 18-node pantograph across all five pathways in order, avoiding moving platforms and floodgates!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -693,6 +801,9 @@
         return `${String.fromCharCode(65 + idx)}:${done}/${b.count}`;
       });
       progressDisplay.textContent = parts.join(" ");
+    } else if (phase.precisionMode) {
+      const precision = tracedSegments.size === 0 ? 100 : Math.round((matchedCount / tracedSegments.size) * 100);
+      progressDisplay.textContent = `${matchedCount}/${phase.blueprint.length} (${precision}% Acc)`;
     } else {
       progressDisplay.textContent = `${matchedCount} / ${phase.blueprint.length} (${pct}%)`;
     }
@@ -773,13 +884,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 13 Complete — Phase 14 Unlocked!",
-        `Final Score: ${score}. You conquered Silted Locks! Phase 14 is coming soon.`,
+        "Stage 3 Complete — Phase 16 Unlocked!",
+        `Final Score: ${score}. You conquered the Multi-Node Puzzle! Phase 16 is coming soon.`,
         [
           {
-            label: "Restart Phase 13",
+            label: "Restart Phase 15",
             className: "btn-primary",
-            onClick: () => startPhase(12),
+            onClick: () => startPhase(14),
           },
           {
             label: "Main Menu",
@@ -860,7 +971,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 14)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 16)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1260,6 +1371,8 @@
     const hasTwelveNodes = nodeCount >= 12;
     const hasFourteenNodes = nodeCount >= 14;
     const hasFifteenNodes = nodeCount >= 15;
+    const hasSixteenNodes = nodeCount >= 16;
+    const hasEighteenNodes = nodeCount >= 18;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1540,6 +1653,58 @@
       ctx.stroke();
     }
 
+    // Node 16 (Phase 14+): Symmetrical Precision Apex Node
+    if (hasSixteenNodes) {
+      const n16X = (midX + guideVisual.x) / 2;
+      const n16Y = (midY + guideVisual.y) / 2 - 26 + Math.cos(t * 4.2) * 2;
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(n16X, n16Y);
+      ctx.lineTo(midX, midY);
+      ctx.strokeStyle = "rgba(46, 204, 113, 0.8)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(n16X, n16Y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#2ecc71";
+      ctx.strokeStyle = "#fff8ed";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Nodes 17 & 18 (Phase 15+): Dual Stage-3 Master Coupler Nodes
+    if (hasEighteenNodes) {
+      const n17X = (mid2X + mid6X) / 2;
+      const n17Y = (mid2Y + mid6Y) / 2 + 16 + Math.sin(t * 4.4) * 2;
+      const n18X = (mid7X + mid5X) / 2;
+      const n18Y = (mid7Y + mid5Y) / 2 - 16 + Math.cos(t * 4.6) * 2;
+      ctx.beginPath();
+      ctx.moveTo(mid2X, mid2Y);
+      ctx.lineTo(n17X, n17Y);
+      ctx.lineTo(mid6X, mid6Y);
+      ctx.moveTo(mid7X, mid7Y);
+      ctx.lineTo(n18X, n18Y);
+      ctx.lineTo(mid5X, mid5Y);
+      ctx.strokeStyle = "rgba(231, 189, 76, 0.75)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      [
+        [n17X, n17Y],
+        [n18X, n18Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#e7bd4c";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
     // Node 2: Tracing Stylus Node (right)
     ctx.beginPath();
     ctx.arc(stylusVisual.x, stylusVisual.y, 14, 0, Math.PI * 2);
@@ -1575,7 +1740,7 @@
     // Visual indicators for correct (blue in Phase 5, aqua in Phases 1-4) vs incorrect (red)
     const bpSet = new Set(phase.blueprint);
     const segWidth = Math.max(4, WALL_GRID.cell * 0.09);
-    const correctColor = phase.id >= 5 ? "#2b7fff" : "#177d77";
+    const correctColor = phase.precisionMode ? "#2ecc71" : phase.id >= 5 ? "#2b7fff" : "#177d77";
     tracedSegments.forEach((key) => {
       const isCorrect = bpSet.has(key);
       const color = gameState === "won" ? "#258656" : isCorrect ? correctColor : "#d94343";
