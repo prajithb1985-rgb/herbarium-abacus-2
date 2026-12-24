@@ -521,8 +521,9 @@
         segKey(1, 4, 0, 3),
         segKey(0, 3, 0, 2),
         segKey(0, 2, 1, 1),
-        segKey(1, 1, 2, 2),
-        segKey(2, 2, 3, 3),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 3, 2),
+        segKey(3, 2, 3, 3),
         segKey(3, 3, 4, 2),
       ],
       targetDesc: "Target: Alternative Routes Around Silted Locks",
@@ -693,6 +694,57 @@
       targetDesc: "Target: Rapid Repositioning (75 Moves)",
       introText:
         "Use the violet repositioning zones to warp between opposite canal sides and complete the 20-node blueprint!",
+    },
+    {
+      id: 17,
+      name: "Phase 17: Restricted Movement",
+      difficulty: "Expert+",
+      maxMoves: 55,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 22,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+        { x: 2, y: 2 },
+      ],
+      oneWayEdges: [
+        { from: "1,1", to: "2,1" },
+        { from: "3,1", to: "3,2" },
+        { from: "3,3", to: "2,3" },
+        { from: "1,3", to: "1,2" },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 3, 1),
+        segKey(3, 1, 3, 2),
+        segKey(3, 2, 3, 3),
+        segKey(3, 3, 2, 3),
+        segKey(2, 3, 1, 3),
+        segKey(1, 3, 1, 2),
+        segKey(1, 2, 0, 1),
+        segKey(0, 1, 1, 0),
+        segKey(1, 0, 2, 0),
+        segKey(2, 0, 3, 0),
+        segKey(3, 0, 4, 1),
+        segKey(4, 1, 4, 2),
+        segKey(4, 2, 4, 3),
+      ],
+      targetDesc: "Target: One-Way Restricted Canals (55 Moves)",
+      introText:
+        "Follow the one-way canal arrows and avoid restricted zones using the 22-node pantograph!",
     },
   ];
 
@@ -948,13 +1000,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 16 Complete — Phase 17 Unlocked!",
-        `Final Score: ${score}. You mastered Rapid Repositioning! Phase 17 is coming soon.`,
+        "Phase 17 Complete — Phase 18 Unlocked!",
+        `Final Score: ${score}. You mastered Restricted Movement! Phase 18 is coming soon.`,
         [
           {
-            label: "Restart Phase 16",
+            label: "Restart Phase 17",
             className: "btn-primary",
-            onClick: () => startPhase(15),
+            onClick: () => startPhase(16),
           },
           {
             label: "Main Menu",
@@ -988,6 +1040,14 @@
     if (nx < 0 || nx >= GRID_COLS || ny < 0 || ny >= GRID_ROWS) return;
     if (isObstacle(nx, ny)) return;
     if (movesLeft <= 0) return;
+
+    // One-way canal passage check (Phase 17+)
+    const fromStr = `${playerPos.x},${playerPos.y}`;
+    const toStr = `${nx},${ny}`;
+    const blockedReverse = (phase.oneWayEdges || []).some(
+      (e) => e.from === toStr && e.to === fromStr
+    );
+    if (blockedReverse) return;
 
     // Valid move: deduct 1 from movement budget and trace segment
     movesLeft -= 1;
@@ -1043,7 +1103,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 17)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 18)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1227,6 +1287,7 @@
       ctx.stroke();
       ctx.restore();
     });
+
   }
 
   function drawPanel(x, y, w, h, title, subtitle) {
@@ -1405,6 +1466,28 @@
       ctx.stroke();
       ctx.restore();
     });
+
+    // One-way canal passage arrows (Phase 17+)
+    (phase.oneWayEdges || []).forEach((edge) => {
+      const [x1, y1] = edge.from.split(",").map(Number);
+      const [x2, y2] = edge.to.split(",").map(Number);
+      const p1 = gridToScreen(grid, x1, y1);
+      const p2 = gridToScreen(grid, x2, y2);
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(ang);
+      ctx.fillStyle = "#e7bd4c";
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(-5, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
   }
 
   function drawSegments(grid, segments, color, width, glow = false) {
@@ -1456,6 +1539,7 @@
     const hasSixteenNodes = nodeCount >= 16;
     const hasEighteenNodes = nodeCount >= 18;
     const hasTwentyNodes = nodeCount >= 20;
+    const hasTwentyTwoNodes = nodeCount >= 22;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1811,6 +1895,37 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 6.5, 0, Math.PI * 2);
         ctx.fillStyle = "#a55eea";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 21 & 22 (Phase 17+): Restricted-Flow Lock Couplers
+    if (hasTwentyTwoNodes) {
+      const n21X = (mid7X + mid6X) / 2;
+      const n21Y = (mid7Y + mid6Y) / 2 - 20 + Math.sin(t * 5.2) * 2;
+      const n22X = (mid8X + mid3X) / 2;
+      const n22Y = (mid8Y + mid3Y) / 2 + 20 + Math.cos(t * 5.4) * 2;
+      ctx.beginPath();
+      ctx.moveTo(mid7X, mid7Y);
+      ctx.lineTo(n21X, n21Y);
+      ctx.lineTo(mid6X, mid6Y);
+      ctx.moveTo(mid8X, mid8Y);
+      ctx.lineTo(n22X, n22Y);
+      ctx.lineTo(mid3X, mid3Y);
+      ctx.strokeStyle = "rgba(231, 76, 60, 0.7)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      [
+        [n21X, n21Y],
+        [n22X, n22Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#e74c3c";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 2;
         ctx.fill();
