@@ -1082,6 +1082,77 @@
       introText:
         "Achieve 100% alignment accuracy with the 34-node pantograph. Press Z to toggle precision zoom!",
     },
+    {
+      id: 24,
+      name: "Phase 24: Ultimate Floodgate",
+      difficulty: "Grandmaster+",
+      maxMoves: 120,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 36,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      movingPlatforms: [
+        { x1: 1, y1: 1, x2: 3, y2: 1, period: 3.4, phase: 0 },
+        { x1: 1, y1: 3, x2: 3, y2: 3, period: 3.8, phase: 1.9 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 2, period: 4.0, phase: 0 },
+        { x: 1, y: 2, period: 4.6, phase: 1.4 },
+        { x: 3, y: 2, period: 4.6, phase: 2.8 },
+      ],
+      guidePoints: [
+        { x: 1, y: 2 },
+        { x: 2, y: 2 },
+        { x: 3, y: 2 },
+        { x: 4, y: 2 },
+      ],
+      branches: [
+        { name: "G1", count: 3 },
+        { name: "G2", count: 3 },
+        { name: "G3", count: 3 },
+        { name: "G4", count: 3 },
+        { name: "G5", count: 3 },
+        { name: "G6", count: 3 },
+        { name: "G7", count: 3 },
+        { name: "G8", count: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 0, 1),
+        segKey(0, 1, 1, 0),
+        segKey(1, 0, 2, 0),
+        segKey(2, 0, 3, 0),
+        segKey(3, 0, 4, 1),
+        segKey(4, 1, 4, 2),
+        segKey(4, 2, 4, 3),
+        segKey(4, 3, 3, 4),
+        segKey(3, 4, 2, 4),
+        segKey(2, 4, 1, 4),
+        segKey(1, 4, 0, 3),
+        segKey(0, 3, 0, 2),
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(2, 0, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 2, 3),
+        segKey(2, 3, 2, 4),
+        segKey(1, 1, 2, 2),
+        segKey(2, 2, 3, 3),
+        segKey(3, 1, 2, 2),
+        segKey(2, 2, 1, 3),
+      ],
+      targetDesc: "Target: 8 Floodgate Pathways (120 Moves)",
+      introText:
+        "Master the central floodgate system and 36-node pantograph across all eight canal pathways!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -1356,13 +1427,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 23 Complete — Phase 24 Unlocked!",
-        `Final Score: ${score}. You achieved Final Precision! Phase 24 is coming soon.`,
+        "Phase 24 Complete — Phase 25 Unlocked!",
+        `Final Score: ${score}. You conquered the Ultimate Floodgate! Phase 25 – Hydra Master is unlocked.`,
         [
           {
-            label: "Restart Phase 23",
+            label: "Restart Phase 24",
             className: "btn-primary",
-            onClick: () => startPhase(22),
+            onClick: () => startPhase(23),
           },
           {
             label: "Main Menu",
@@ -1483,7 +1554,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 24)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 25)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1925,6 +1996,7 @@
     const hasThirtyNodes = nodeCount >= 30;
     const hasThirtyTwoNodes = nodeCount >= 32;
     const hasThirtyFourNodes = nodeCount >= 34;
+    const hasThirtySixNodes = nodeCount >= 36;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -2461,6 +2533,37 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 5, 0, Math.PI * 2);
         ctx.fillStyle = "#2ecc71";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 1.8;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 35 & 36 (Phase 24+): Ultimate-Floodgate Dual Anchor Nodes
+    if (hasThirtySixNodes) {
+      const n35X = (n23X + n33X) / 2;
+      const n35Y = (n23Y + n33Y) / 2 - 14 + Math.sin(t * 8.0) * 1.5;
+      const n36X = (n24X + n34X) / 2;
+      const n36Y = (n24Y + n34Y) / 2 + 14 + Math.cos(t * 8.2) * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(n23X, n23Y);
+      ctx.lineTo(n35X, n35Y);
+      ctx.lineTo(n33X, n33Y);
+      ctx.moveTo(n24X, n24Y);
+      ctx.lineTo(n36X, n36Y);
+      ctx.lineTo(n34X, n34Y);
+      ctx.strokeStyle = "rgba(231, 189, 76, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      [
+        [n35X, n35Y],
+        [n36X, n36Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#e7bd4c";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 1.8;
         ctx.fill();
