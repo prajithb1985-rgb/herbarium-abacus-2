@@ -1030,6 +1030,58 @@
       introText:
         "Connect all seven Hydra canal networks in order using the 32-node pantograph!",
     },
+    {
+      id: 23,
+      name: "Phase 23: Final Precision",
+      difficulty: "Grandmaster",
+      maxMoves: 115,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 34,
+      allowDiagonal: true,
+      ordered: false,
+      preview: true,
+      precisionMode: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      movingPlatforms: [
+        { x1: 1, y1: 1, x2: 3, y2: 1, period: 3.6, phase: 0 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 3, period: 4.4, phase: 1.5 },
+      ],
+      guidePoints: [
+        { x: 1, y: 2 },
+        { x: 2, y: 2 },
+        { x: 3, y: 2 },
+        { x: 2, y: 0 },
+        { x: 2, y: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(2, 0, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 2, 3),
+        segKey(2, 3, 2, 4),
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 4),
+        segKey(2, 4, 1, 3),
+        segKey(1, 3, 0, 2),
+      ],
+      targetDesc: "Target: 100% Precision (Press Z to Zoom)",
+      introText:
+        "Achieve 100% alignment accuracy with the 34-node pantograph. Press Z to toggle precision zoom!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -1304,13 +1356,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 22 Complete — Phase 23 Unlocked!",
-        `Final Score: ${score}. You connected the Hydra Network! Phase 23 is coming soon.`,
+        "Phase 23 Complete — Phase 24 Unlocked!",
+        `Final Score: ${score}. You achieved Final Precision! Phase 24 is coming soon.`,
         [
           {
-            label: "Restart Phase 22",
+            label: "Restart Phase 23",
             className: "btn-primary",
-            onClick: () => startPhase(21),
+            onClick: () => startPhase(22),
           },
           {
             label: "Main Menu",
@@ -1431,7 +1483,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 23)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 24)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1872,6 +1924,7 @@
     const hasTwentySixNodes = nodeCount >= 26;
     const hasThirtyNodes = nodeCount >= 30;
     const hasThirtyTwoNodes = nodeCount >= 32;
+    const hasThirtyFourNodes = nodeCount >= 34;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -2379,6 +2432,35 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 5.5, 0, Math.PI * 2);
         ctx.fillStyle = "#38d6c4";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 1.8;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 33 & 34 (Phase 23+): Final-Precision Micro-Alignment Nodes
+    if (hasThirtyFourNodes) {
+      const n33X = (guideVisual.x + mid7X) / 2;
+      const n33Y = (guideVisual.y + mid7Y) / 2 + 16 + Math.sin(t * 7.6) * 1.5;
+      const n34X = (mid6X + stylusVisual.x) / 2;
+      const n34Y = (mid6Y + stylusVisual.y) / 2 - 16 + Math.cos(t * 7.8) * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(n33X, n33Y);
+      ctx.moveTo(stylusVisual.x, stylusVisual.y);
+      ctx.lineTo(n34X, n34Y);
+      ctx.strokeStyle = "rgba(46, 204, 113, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      [
+        [n33X, n33Y],
+        [n34X, n34Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#2ecc71";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 1.8;
         ctx.fill();
