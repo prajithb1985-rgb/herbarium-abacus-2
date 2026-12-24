@@ -968,6 +968,68 @@
       introText:
         "Complete visible canal sections to reveal the hidden blueprint pathways, then finish all 12 connections!",
     },
+    {
+      id: 22,
+      name: "Phase 22: Hydra Network",
+      difficulty: "Master+",
+      maxMoves: 110,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 32,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 1, period: 4.0, phase: 0 },
+        { x: 2, y: 3, period: 4.5, phase: 1.5 },
+      ],
+      guidePoints: [
+        { x: 1, y: 2 },
+        { x: 2, y: 2 },
+        { x: 3, y: 2 },
+        { x: 4, y: 2 },
+      ],
+      branches: [
+        { name: "H1", count: 3 },
+        { name: "H2", count: 3 },
+        { name: "H3", count: 3 },
+        { name: "H4", count: 3 },
+        { name: "H5", count: 3 },
+        { name: "H6", count: 3 },
+        { name: "H7", count: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 4),
+        segKey(2, 4, 1, 3),
+        segKey(1, 3, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 2, 1),
+        segKey(2, 1, 1, 1),
+        segKey(1, 1, 2, 2),
+        segKey(2, 2, 3, 3),
+        segKey(3, 3, 2, 3),
+        segKey(2, 3, 1, 3),
+        segKey(1, 3, 2, 2),
+        segKey(2, 2, 2, 1),
+        segKey(2, 1, 3, 1),
+      ],
+      targetDesc: "Target: 7 Hydra Networks (110 Moves)",
+      introText:
+        "Connect all seven Hydra canal networks in order using the 32-node pantograph!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -1242,13 +1304,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 21 Complete — Phase 22 Unlocked!",
-        `Final Score: ${score}. You discovered The Hidden Canal! Phase 22 is coming soon.`,
+        "Phase 22 Complete — Phase 23 Unlocked!",
+        `Final Score: ${score}. You connected the Hydra Network! Phase 23 is coming soon.`,
         [
           {
-            label: "Restart Phase 21",
+            label: "Restart Phase 22",
             className: "btn-primary",
-            onClick: () => startPhase(20),
+            onClick: () => startPhase(21),
           },
           {
             label: "Main Menu",
@@ -1369,7 +1431,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 22)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 23)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1809,6 +1871,7 @@
     const hasTwentyFourNodes = nodeCount >= 24;
     const hasTwentySixNodes = nodeCount >= 26;
     const hasThirtyNodes = nodeCount >= 30;
+    const hasThirtyTwoNodes = nodeCount >= 32;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -2287,6 +2350,35 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 5.5, 0, Math.PI * 2);
         ctx.fillStyle = "#e7bd4c";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 1.8;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 31 & 32 (Phase 22+): Hydra-Network Dual Crown Nodes
+    if (hasThirtyTwoNodes) {
+      const n31X = (guideVisual.x + stylusVisual.x) / 2;
+      const n31Y = midY - 24 + Math.sin(t * 7.2) * 2;
+      const n32X = (guideVisual.x + stylusVisual.x) / 2;
+      const n32Y = mid4Y + 24 + Math.cos(t * 7.4) * 2;
+      ctx.beginPath();
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(n31X, n31Y);
+      ctx.moveTo(mid4X, mid4Y);
+      ctx.lineTo(n32X, n32Y);
+      ctx.strokeStyle = "rgba(56, 214, 196, 0.8)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      [
+        [n31X, n31Y],
+        [n32X, n32Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#38d6c4";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 1.8;
         ctx.fill();
