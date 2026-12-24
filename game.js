@@ -746,6 +746,63 @@
       introText:
         "Follow the one-way canal arrows and avoid restricted zones using the 22-node pantograph!",
     },
+    {
+      id: 18,
+      name: "Phase 18: Complex Floodgates",
+      difficulty: "Master",
+      maxMoves: 80,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 24,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      rotatingGates: [
+        { x: 1, y: 2, period: 3.6, phase: 0 },
+        { x: 2, y: 1, period: 4.4, phase: 1.2 },
+        { x: 3, y: 2, period: 5.0, phase: 2.5 },
+        { x: 2, y: 3, period: 4.0, phase: 3.1 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 4, y: 2 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+      ],
+      branches: [
+        { name: "West", count: 4 },
+        { name: "North", count: 4 },
+        { name: "East", count: 4 },
+        { name: "South", count: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 3),
+        segKey(2, 3, 2, 4),
+        segKey(2, 4, 1, 3),
+        segKey(1, 3, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(2, 2, 2, 1),
+        segKey(2, 2, 2, 3),
+      ],
+      targetDesc: "Target: Dynamic Floodgate Network (80 Moves)",
+      introText:
+        "Navigate four timed floodgates and silted locks using the 24-node pantograph. Watch the gate countdown rings!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -1000,13 +1057,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 17 Complete — Phase 18 Unlocked!",
-        `Final Score: ${score}. You mastered Restricted Movement! Phase 18 is coming soon.`,
+        "Phase 18 Complete — Phase 19 Unlocked!",
+        `Final Score: ${score}. You mastered Complex Floodgates! Phase 19 is coming soon.`,
         [
           {
-            label: "Restart Phase 17",
+            label: "Restart Phase 18",
             className: "btn-primary",
-            onClick: () => startPhase(16),
+            onClick: () => startPhase(17),
           },
           {
             label: "Main Menu",
@@ -1103,7 +1160,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 18)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 19)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1540,6 +1597,7 @@
     const hasEighteenNodes = nodeCount >= 18;
     const hasTwentyNodes = nodeCount >= 20;
     const hasTwentyTwoNodes = nodeCount >= 22;
+    const hasTwentyFourNodes = nodeCount >= 24;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -1926,6 +1984,37 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 6, 0, Math.PI * 2);
         ctx.fillStyle = "#e74c3c";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 23 & 24 (Phase 18+): Master Floodgate Synchronizer Nodes
+    if (hasTwentyFourNodes) {
+      const n23X = (n19X + midX) / 2;
+      const n23Y = (n19Y + midY) / 2 - 14 + Math.sin(t * 5.6) * 2;
+      const n24X = (n20X + stylusVisual.x) / 2;
+      const n24Y = (n20Y + stylusVisual.y) / 2 + 14 + Math.cos(t * 5.8) * 2;
+      ctx.beginPath();
+      ctx.moveTo(n19X, n19Y);
+      ctx.lineTo(n23X, n23Y);
+      ctx.lineTo(midX, midY);
+      ctx.moveTo(n20X, n20Y);
+      ctx.lineTo(n24X, n24Y);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(56, 214, 196, 0.75)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      [
+        [n23X, n23Y],
+        [n24X, n24Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#38d6c4";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 2;
         ctx.fill();
