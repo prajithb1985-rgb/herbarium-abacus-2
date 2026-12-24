@@ -854,6 +854,74 @@
       introText:
         "Complete Blueprint A first to unlock Blueprint B, then complete both using the 26-node pantograph!",
     },
+    {
+      id: 20,
+      name: "Phase 20: Expert Pantograph",
+      difficulty: "Stage 4 Finale",
+      maxMoves: 100,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 30,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      movingPlatforms: [
+        { x1: 1, y1: 1, x2: 3, y2: 1, period: 3.4, phase: 0 },
+        { x1: 1, y1: 3, x2: 3, y2: 3, period: 3.8, phase: 1.9 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 2, period: 4.2, phase: 0.6 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 4, y: 2 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+      ],
+      branches: [
+        { name: "N1", count: 4 },
+        { name: "N2", count: 4 },
+        { name: "N3", count: 4 },
+        { name: "N4", count: 4 },
+        { name: "N5", count: 4 },
+        { name: "N6", count: 4 },
+      ],
+      blueprint: [
+        segKey(0, 2, 0, 1),
+        segKey(0, 1, 1, 0),
+        segKey(1, 0, 2, 0),
+        segKey(2, 0, 3, 0),
+        segKey(3, 0, 4, 1),
+        segKey(4, 1, 4, 2),
+        segKey(4, 2, 4, 3),
+        segKey(4, 3, 3, 4),
+        segKey(3, 4, 2, 4),
+        segKey(2, 4, 1, 4),
+        segKey(1, 4, 0, 3),
+        segKey(0, 3, 0, 2),
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 3, 1),
+        segKey(3, 1, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 3),
+        segKey(2, 3, 1, 3),
+        segKey(1, 3, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+      ],
+      targetDesc: "Target: 6 Canal Networks (100 Moves)",
+      introText:
+        "Master the 30-node pantograph across all six canal networks in sequence, timing moving platforms and floodgates!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -1124,13 +1192,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 19 Complete — Phase 20 Unlocked!",
-        `Final Score: ${score}. You mastered the Double Blueprint! Phase 20 is coming soon.`,
+        "Stage 4 Complete — Phase 21 Unlocked!",
+        `Final Score: ${score}. You conquered the Expert Pantograph! Phase 21 is coming soon.`,
         [
           {
-            label: "Restart Phase 19",
+            label: "Restart Phase 20",
             className: "btn-primary",
-            onClick: () => startPhase(18),
+            onClick: () => startPhase(19),
           },
           {
             label: "Main Menu",
@@ -1251,7 +1319,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 20)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 21)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1690,6 +1758,7 @@
     const hasTwentyTwoNodes = nodeCount >= 22;
     const hasTwentyFourNodes = nodeCount >= 24;
     const hasTwentySixNodes = nodeCount >= 26;
+    const hasThirtyNodes = nodeCount >= 30;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -2140,6 +2209,36 @@
         ctx.fillStyle = "#a55eea";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 27–30 (Phase 20+): Expert Stage-4 Quad Coupler Nodes
+    if (hasThirtyNodes) {
+      const quadNodes = [
+        [(n23X + n25X) / 2, (n23Y + n25Y) / 2 - 14 + Math.sin(t * 6.4) * 2],
+        [(n24X + n26X) / 2, (n24Y + n26Y) / 2 + 14 + Math.cos(t * 6.6) * 2],
+        [(mid3X + mid5X) / 2, (mid3Y + mid5Y) / 2 - 16 + Math.sin(t * 6.8) * 2],
+        [(mid2X + mid6X) / 2, (mid2Y + mid6Y) / 2 + 16 + Math.cos(t * 7.0) * 2],
+      ];
+      ctx.beginPath();
+      ctx.moveTo(n23X, n23Y);
+      ctx.lineTo(quadNodes[0][0], quadNodes[0][1]);
+      ctx.lineTo(n25X, n25Y);
+      ctx.moveTo(n24X, n24Y);
+      ctx.lineTo(quadNodes[1][0], quadNodes[1][1]);
+      ctx.lineTo(n26X, n26Y);
+      ctx.strokeStyle = "rgba(231, 189, 76, 0.8)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      quadNodes.forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#e7bd4c";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 1.8;
         ctx.fill();
         ctx.stroke();
       });
