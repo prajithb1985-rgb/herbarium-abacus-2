@@ -1153,6 +1153,79 @@
       introText:
         "Master the central floodgate system and 36-node pantograph across all eight canal pathways!",
     },
+    {
+      id: 25,
+      name: "Phase 25: Hydra Master",
+      difficulty: "FINAL LEVEL",
+      maxMoves: 150,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 40,
+      allowDiagonal: true,
+      ordered: true,
+      preview: true,
+      hiddenMode: true,
+      hiddenStartIdx: 18,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      movingPlatforms: [
+        { x1: 1, y1: 1, x2: 3, y2: 1, period: 3.6, phase: 0 },
+        { x1: 1, y1: 3, x2: 3, y2: 3, period: 4.0, phase: 2.0 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 2, period: 4.2, phase: 0 },
+        { x: 1, y: 2, period: 4.8, phase: 1.5 },
+        { x: 3, y: 2, period: 4.8, phase: 3.0 },
+      ],
+      oneWayEdges: [
+        { from: "0,2", to: "0,1" },
+        { from: "4,2", to: "4,3" },
+      ],
+      guidePoints: [
+        { x: 1, y: 2 },
+        { x: 2, y: 2 },
+        { x: 3, y: 2 },
+        { x: 4, y: 2 },
+      ],
+      branches: [
+        { name: "Sec A", count: 6 },
+        { name: "Sec B", count: 6 },
+        { name: "Sec C", count: 6 },
+        { name: "Sec D", count: 6 },
+      ],
+      blueprint: [
+        segKey(0, 2, 0, 1),
+        segKey(0, 1, 1, 0),
+        segKey(1, 0, 2, 0),
+        segKey(2, 0, 3, 0),
+        segKey(3, 0, 4, 1),
+        segKey(4, 1, 4, 2),
+        segKey(4, 2, 4, 3),
+        segKey(4, 3, 3, 4),
+        segKey(3, 4, 2, 4),
+        segKey(2, 4, 1, 4),
+        segKey(1, 4, 0, 3),
+        segKey(0, 3, 0, 2),
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(2, 0, 2, 1),
+        segKey(2, 1, 2, 2),
+        segKey(2, 2, 2, 3),
+        segKey(2, 3, 2, 4),
+        segKey(1, 1, 2, 2),
+        segKey(2, 2, 3, 3),
+        segKey(3, 1, 2, 2),
+        segKey(2, 2, 1, 3),
+      ],
+      targetDesc: "Target: Hydra Master (4 Sections, 150 Moves)",
+      introText:
+        "Complete Sections A–D in order using the 40-node pantograph. Master every mechanic to become Hydra Master!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -1312,7 +1385,7 @@
     budgetDisplay.classList.remove("low", "refunded");
     if (refunded) {
       budgetDisplay.classList.add("refunded");
-    } else if (movesLeft <= 5 && gameState === "playing") {
+    } else if (movesLeft <= (phase.id >= 25 ? 10 : 5) && gameState === "playing") {
       budgetDisplay.classList.add("low");
     }
     const matchedCount = phase.ordered
@@ -1427,13 +1500,18 @@
     } else {
       showBanner(
         "success",
-        "Phase 24 Complete — Phase 25 Unlocked!",
-        `Final Score: ${score}. You conquered the Ultimate Floodgate! Phase 25 – Hydra Master is unlocked.`,
+        "HYDRA MASTER – COMPLETE!",
+        `All 25 Phases Completed (100%)! Final Score: ${score}.`,
         [
           {
-            label: "Restart Phase 24",
+            label: "Play Again",
             className: "btn-primary",
-            onClick: () => startPhase(23),
+            onClick: () => startPhase(0),
+          },
+          {
+            label: "Restart Level",
+            className: "btn-secondary",
+            onClick: () => startPhase(24),
           },
           {
             label: "Main Menu",
@@ -1554,7 +1632,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 25)" : "Next Phase",
+            label: isLast ? "Final Results" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1997,6 +2075,7 @@
     const hasThirtyTwoNodes = nodeCount >= 32;
     const hasThirtyFourNodes = nodeCount >= 34;
     const hasThirtySixNodes = nodeCount >= 36;
+    const hasFortyNodes = nodeCount >= 40;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -2564,6 +2643,36 @@
         ctx.beginPath();
         ctx.arc(nx, ny, 5, 0, Math.PI * 2);
         ctx.fillStyle = "#e7bd4c";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 1.8;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    // Nodes 37–40 (Phase 25): Hydra Master Crown Quad Nodes
+    if (hasFortyNodes) {
+      const crownNodes = [
+        [(guideVisual.x + n35X) / 2, (guideVisual.y + n35Y) / 2 - 12 + Math.sin(t * 8.4) * 1.5],
+        [(n36X + stylusVisual.x) / 2, (n36Y + stylusVisual.y) / 2 + 12 + Math.cos(t * 8.6) * 1.5],
+        [(n25X + n35X) / 2, (n25Y + n35Y) / 2 - 14 + Math.sin(t * 8.8) * 1.5],
+        [(n26X + n36X) / 2, (n26Y + n36Y) / 2 + 14 + Math.cos(t * 9.0) * 1.5],
+      ];
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(crownNodes[0][0], crownNodes[0][1]);
+      ctx.lineTo(n35X, n35Y);
+      ctx.moveTo(n36X, n36Y);
+      ctx.lineTo(crownNodes[1][0], crownNodes[1][1]);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(46, 204, 113, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      crownNodes.forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#2ecc71";
         ctx.strokeStyle = "#fff8ed";
         ctx.lineWidth = 1.8;
         ctx.fill();
