@@ -803,6 +803,57 @@
       introText:
         "Navigate four timed floodgates and silted locks using the 24-node pantograph. Watch the gate countdown rings!",
     },
+    {
+      id: 19,
+      name: "Phase 19: Double Blueprint",
+      difficulty: "Expert+",
+      maxMoves: 90,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 26,
+      allowDiagonal: true,
+      ordered: false,
+      preview: true,
+      doubleBlueprint: true,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 1, period: 4.0, phase: 0 },
+        { x: 2, y: 3, period: 4.6, phase: 1.8 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 3, y: 3 },
+        { x: 1, y: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 1),
+        segKey(2, 1, 3, 1),
+        segKey(1, 2, 1, 3),
+        segKey(1, 3, 2, 3),
+        segKey(2, 3, 3, 3),
+        segKey(3, 3, 4, 2),
+      ],
+      blueprintB: [
+        segKey(0, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 4),
+        segKey(2, 4, 1, 3),
+        segKey(1, 3, 0, 2),
+      ],
+      targetDesc: "Target: Blueprint A & B (90 Moves)",
+      introText:
+        "Complete Blueprint A first to unlock Blueprint B, then complete both using the 26-node pantograph!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -821,6 +872,9 @@
   let score = 0;
   let playerPos = { ...PHASES[0].startPos };
   let tracedSegments = new Set();
+  let tracedSegmentsB = new Set();
+  let activeBlueprint = "A"; // "A" | "B"
+  let completedA = false;
   let orderedProgress = 0;
   let phaseStartTime = Date.now();
   let sectionBursts = [];
@@ -966,6 +1020,16 @@
       ? orderedProgress
       : phase.blueprint.filter((seg) => tracedSegments.has(seg)).length;
     const pct = Math.round((matchedCount / phase.blueprint.length) * 100);
+    if (phase.doubleBlueprint) {
+      const aDone = phase.blueprint.filter((s) => tracedSegments.has(s)).length;
+      const bDone = phase.blueprintB.filter((s) => tracedSegmentsB.has(s)).length;
+      progressDisplay.textContent = `A:${aDone}/${phase.blueprint.length} B:${bDone}/${phase.blueprintB.length}`;
+      const totalPct = Math.round(((aDone + bDone) / (phase.blueprint.length + phase.blueprintB.length)) * 100);
+      progressBar.style.width = `${totalPct}%`;
+      scoreDisplay.textContent = String(score);
+      nextPhaseBtn.disabled = gameState !== "won";
+      return;
+    }
     if (phase.branches) {
       let rem = matchedCount;
       const parts = phase.branches.map((b, idx) => {
@@ -1023,6 +1087,9 @@
     movesLeft = phase.maxMoves;
     playerPos = { ...phase.startPos };
     tracedSegments.clear();
+    tracedSegmentsB.clear();
+    activeBlueprint = "A";
+    completedA = false;
     orderedProgress = 0;
     phaseStartTime = Date.now();
     sectionBursts = [];
@@ -1057,13 +1124,13 @@
     } else {
       showBanner(
         "success",
-        "Phase 18 Complete — Phase 19 Unlocked!",
-        `Final Score: ${score}. You mastered Complex Floodgates! Phase 19 is coming soon.`,
+        "Phase 19 Complete — Phase 20 Unlocked!",
+        `Final Score: ${score}. You mastered the Double Blueprint! Phase 20 is coming soon.`,
         [
           {
-            label: "Restart Phase 18",
+            label: "Restart Phase 19",
             className: "btn-primary",
-            onClick: () => startPhase(17),
+            onClick: () => startPhase(18),
           },
           {
             label: "Main Menu",
@@ -1077,6 +1144,13 @@
 
   function checkWinCondition() {
     const phase = currentPhase();
+    if (phase.doubleBlueprint) {
+      return (
+        completedA &&
+        tracedSegmentsB.size === phase.blueprintB.length &&
+        phase.blueprintB.every((s) => tracedSegmentsB.has(s))
+      );
+    }
     const bp = phase.blueprint;
     if (phase.ordered) {
       return orderedProgress === bp.length && tracedSegments.size === bp.length;
@@ -1109,8 +1183,25 @@
     // Valid move: deduct 1 from movement budget and trace segment
     movesLeft -= 1;
     const key = segKey(playerPos.x, playerPos.y, nx, ny);
-    tracedSegments.add(key);
+    const activeSet = phase.doubleBlueprint && activeBlueprint === "B" ? tracedSegmentsB : tracedSegments;
+    activeSet.add(key);
     playerPos = { x: nx, y: ny };
+
+    if (phase.doubleBlueprint && activeBlueprint === "A" && !completedA) {
+      const aMatch =
+        tracedSegments.size === phase.blueprint.length &&
+        phase.blueprint.every((s) => tracedSegments.has(s));
+      if (aMatch) {
+        completedA = true;
+        activeBlueprint = "B";
+        movesLeft = phase.maxMoves;
+        playerPos = { ...phase.startPos };
+        const pt = gridToScreen(WALL_GRID, playerPos.x, playerPos.y);
+        sectionBursts.push({ x: pt.x, y: pt.y, life: 1.5 });
+        updateHUD(true);
+        return;
+      }
+    }
 
     // Repositioning zone check (Phase 16+)
     const repo = (phase.repositionZones || []).find((z) => z.x === nx && z.y === ny);
@@ -1160,7 +1251,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 19)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 20)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -1598,6 +1689,7 @@
     const hasTwentyNodes = nodeCount >= 20;
     const hasTwentyTwoNodes = nodeCount >= 22;
     const hasTwentyFourNodes = nodeCount >= 24;
+    const hasTwentySixNodes = nodeCount >= 26;
     const mid2X = (midX + stylusVisual.x) / 2;
     const mid2Y = (midY + stylusVisual.y) / 2 + 24 + Math.cos(t * 2) * 3;
     const mid3X = (guideVisual.x + midX) / 2;
@@ -2022,6 +2114,37 @@
       });
     }
 
+    // Nodes 25 & 26 (Phase 19+): Double-Blueprint Dual Coupler Nodes
+    if (hasTwentySixNodes) {
+      const n25X = (guideVisual.x + mid7X) / 2;
+      const n25Y = (guideVisual.y + mid7Y) / 2 - 20 + Math.sin(t * 6.0) * 2;
+      const n26X = (mid6X + stylusVisual.x) / 2;
+      const n26Y = (mid6Y + stylusVisual.y) / 2 + 20 + Math.cos(t * 6.2) * 2;
+      ctx.beginPath();
+      ctx.moveTo(guideVisual.x, guideVisual.y);
+      ctx.lineTo(n25X, n25Y);
+      ctx.lineTo(mid7X, mid7Y);
+      ctx.moveTo(mid6X, mid6Y);
+      ctx.lineTo(n26X, n26Y);
+      ctx.lineTo(stylusVisual.x, stylusVisual.y);
+      ctx.strokeStyle = "rgba(165, 94, 234, 0.8)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      [
+        [n25X, n25Y],
+        [n26X, n26Y],
+      ].forEach(([nx, ny]) => {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#a55eea";
+        ctx.strokeStyle = "#fff8ed";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
     // Node 2: Tracing Stylus Node (right)
     ctx.beginPath();
     ctx.arc(stylusVisual.x, stylusVisual.y, 14, 0, Math.PI * 2);
@@ -2044,21 +2167,39 @@
     // Left: Miniature Blueprint Panel
     drawPanel(MINI_PANEL.x, MINI_PANEL.y, MINI_PANEL.w, MINI_PANEL.h, "Miniature Blueprint", phase.targetDesc);
     drawGrid(MINI_GRID, Math.max(3, MINI_GRID.cell * 0.09));
-    drawSegments(MINI_GRID, phase.blueprint, "#e86d4d", Math.max(3, MINI_GRID.cell * 0.09), true);
+    if (phase.doubleBlueprint) {
+      drawSegments(MINI_GRID, phase.blueprint, completedA ? "#258656" : "#e86d4d", Math.max(3, MINI_GRID.cell * 0.085), true);
+      drawSegments(MINI_GRID, phase.blueprintB, activeBlueprint === "B" ? "#a55eea" : "rgba(165, 94, 234, 0.35)", Math.max(3, MINI_GRID.cell * 0.085), true);
+    } else {
+      drawSegments(MINI_GRID, phase.blueprint, "#e86d4d", Math.max(3, MINI_GRID.cell * 0.09), true);
+    }
 
     // Right: Large Tracing Wall Panel
-    drawPanel(WALL_PANEL.x, WALL_PANEL.y, WALL_PANEL.w, WALL_PANEL.h, "Tracing Wall", "Trace with arrow keys or click / drag");
+    drawPanel(
+      WALL_PANEL.x,
+      WALL_PANEL.y,
+      WALL_PANEL.w,
+      WALL_PANEL.h,
+      phase.doubleBlueprint ? `Tracing Wall — Blueprint ${activeBlueprint}` : "Tracing Wall",
+      "Trace with arrow keys or click / drag"
+    );
     drawGrid(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
     if (phase.preview && gameState === "playing") {
-      drawSegments(WALL_GRID, phase.blueprint, "rgba(43, 127, 255, 0.18)", Math.max(3, WALL_GRID.cell * 0.06), false);
+      const previewBp = phase.doubleBlueprint && activeBlueprint === "B" ? phase.blueprintB : phase.blueprint;
+      drawSegments(WALL_GRID, previewBp, "rgba(43, 127, 255, 0.18)", Math.max(3, WALL_GRID.cell * 0.06), false);
     }
     drawMovingMechanisms(WALL_GRID, Math.max(4, WALL_GRID.cell * 0.075));
 
-    // Visual indicators for correct (blue in Phase 5, aqua in Phases 1-4) vs incorrect (red)
-    const bpSet = new Set(phase.blueprint);
+    // Visual indicators for correct (blue in Phase 5+, green in Phase 14) vs incorrect (red)
+    const activeBp = phase.doubleBlueprint && activeBlueprint === "B" ? phase.blueprintB : phase.blueprint;
+    const activeTraced = phase.doubleBlueprint && activeBlueprint === "B" ? tracedSegmentsB : tracedSegments;
+    const bpSet = new Set(activeBp);
     const segWidth = Math.max(4, WALL_GRID.cell * 0.09);
     const correctColor = phase.precisionMode ? "#2ecc71" : phase.id >= 5 ? "#2b7fff" : "#177d77";
-    tracedSegments.forEach((key) => {
+    if (phase.doubleBlueprint && completedA) {
+      drawSegments(WALL_GRID, tracedSegments, "rgba(37, 134, 86, 0.45)", segWidth * 0.8, false);
+    }
+    activeTraced.forEach((key) => {
       const isCorrect = bpSet.has(key);
       const color = gameState === "won" ? "#258656" : isCorrect ? correctColor : "#d94343";
       drawSegments(WALL_GRID, [key], color, segWidth, true);
