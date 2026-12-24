@@ -922,6 +922,52 @@
       introText:
         "Master the 30-node pantograph across all six canal networks in sequence, timing moving platforms and floodgates!",
     },
+    {
+      id: 21,
+      name: "Phase 21: The Hidden Canal",
+      difficulty: "Master+",
+      maxMoves: 105,
+      startPos: { x: 0, y: 2 },
+      pantographNodes: 30,
+      allowDiagonal: true,
+      ordered: true,
+      preview: false,
+      hiddenMode: true,
+      hiddenStartIdx: 8,
+      obstacles: [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 0, y: 4 },
+        { x: 4, y: 4 },
+      ],
+      rotatingGates: [
+        { x: 2, y: 1, period: 4.0, phase: 0 },
+        { x: 2, y: 3, period: 4.6, phase: 2.1 },
+      ],
+      guidePoints: [
+        { x: 1, y: 1 },
+        { x: 3, y: 1 },
+        { x: 4, y: 2 },
+        { x: 3, y: 3 },
+      ],
+      blueprint: [
+        segKey(0, 2, 1, 2),
+        segKey(1, 2, 1, 1),
+        segKey(1, 1, 2, 0),
+        segKey(2, 0, 3, 1),
+        segKey(3, 1, 3, 2),
+        segKey(3, 2, 4, 2),
+        segKey(4, 2, 3, 3),
+        segKey(3, 3, 2, 4),
+        segKey(2, 4, 1, 3),
+        segKey(1, 3, 1, 2),
+        segKey(1, 2, 2, 2),
+        segKey(2, 2, 3, 2),
+      ],
+      targetDesc: "Target: Secret Canal Blueprint (105 Moves)",
+      introText:
+        "Complete visible canal sections to reveal the hidden blueprint pathways, then finish all 12 connections!",
+    },
   ];
 
   // Canvas coordinates are CSS pixels; the board is rebuilt on every resize.
@@ -1106,6 +1152,10 @@
         return `${String.fromCharCode(65 + idx)}:${done}/${b.count}`;
       });
       progressDisplay.textContent = parts.join(" ");
+    } else if (phase.hiddenMode) {
+      const hiddenTotal = phase.blueprint.length - phase.hiddenStartIdx;
+      const discovered = Math.max(0, orderedProgress - phase.hiddenStartIdx);
+      progressDisplay.textContent = `${orderedProgress}/${phase.blueprint.length} (Disc: ${discovered}/${hiddenTotal})`;
     } else if (phase.precisionMode) {
       const precision = tracedSegments.size === 0 ? 100 : Math.round((matchedCount / tracedSegments.size) * 100);
       progressDisplay.textContent = `${matchedCount}/${phase.blueprint.length} (${precision}% Acc)`;
@@ -1192,13 +1242,13 @@
     } else {
       showBanner(
         "success",
-        "Stage 4 Complete — Phase 21 Unlocked!",
-        `Final Score: ${score}. You conquered the Expert Pantograph! Phase 21 is coming soon.`,
+        "Phase 21 Complete — Phase 22 Unlocked!",
+        `Final Score: ${score}. You discovered The Hidden Canal! Phase 22 is coming soon.`,
         [
           {
-            label: "Restart Phase 20",
+            label: "Restart Phase 21",
             className: "btn-primary",
-            onClick: () => startPhase(19),
+            onClick: () => startPhase(20),
           },
           {
             label: "Main Menu",
@@ -1319,7 +1369,7 @@
             onClick: showMainMenu,
           },
           {
-            label: isLast ? "Next Phase (Phase 21)" : "Next Phase",
+            label: isLast ? "Next Phase (Phase 22)" : "Next Phase",
             className: "btn-success",
             onClick: goToNextPhase,
           },
@@ -2269,6 +2319,16 @@
     if (phase.doubleBlueprint) {
       drawSegments(MINI_GRID, phase.blueprint, completedA ? "#258656" : "#e86d4d", Math.max(3, MINI_GRID.cell * 0.085), true);
       drawSegments(MINI_GRID, phase.blueprintB, activeBlueprint === "B" ? "#a55eea" : "rgba(165, 94, 234, 0.35)", Math.max(3, MINI_GRID.cell * 0.085), true);
+    } else if (phase.hiddenMode) {
+      const revealed = orderedProgress >= phase.hiddenStartIdx;
+      drawSegments(MINI_GRID, phase.blueprint.slice(0, phase.hiddenStartIdx), "#e86d4d", Math.max(3, MINI_GRID.cell * 0.09), true);
+      drawSegments(
+        MINI_GRID,
+        phase.blueprint.slice(phase.hiddenStartIdx),
+        revealed ? "#38d6c4" : "rgba(155, 184, 199, 0.16)",
+        Math.max(3, MINI_GRID.cell * 0.09),
+        revealed
+      );
     } else {
       drawSegments(MINI_GRID, phase.blueprint, "#e86d4d", Math.max(3, MINI_GRID.cell * 0.09), true);
     }
